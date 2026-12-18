@@ -492,7 +492,7 @@ export default function App() {
       ) : view === 'CALL_GAME' ? (
         <CallResponseGame key={`${activeLevel?.id}-${gameKey}`} level={activeLevel} onBack={() => setView('MENU')} onWin={handleWin} onRestart={restartLevel} bestRecord={records[activeLevel?.id]?.time} inReview={isInReview(activeLevel?.id)} onToggleReview={() => toggleReview(activeLevel.id)} />
       ) : view === 'THEORY_GAME' ? (
-        <TheoryGame key={`${activeLevel?.id}-${gameKey}`} level={activeLevel} onBack={() => setView('MENU')} />
+        <TheoryGame key={`${activeLevel?.id}-${gameKey}`} level={activeLevel} onBack={() => setView('MENU')} onWin={handleWin} onRestart={restartLevel} bestRecord={records[activeLevel?.id]?.time} inReview={isInReview(activeLevel?.id)} onToggleReview={() => toggleReview(activeLevel.id)} />
       ) : view === 'LOGIN_SCREEN' ? (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px', textAlign: 'center' }}>
           <h1 style={{ color: '#38bdf8', fontSize: '32px', fontWeight: 900, marginBottom: '10px' }}>SYNC PROGRESS</h1>
