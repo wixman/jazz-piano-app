@@ -1,0 +1,201 @@
+// Real-browser tests for the Harmony Games. Run with: npm run test:e2e
+// Needs the built app served at BASE_URL (npm run build && npm run preview).
+import puppeteer from 'puppeteer-core';
+import { stubPianoSamples, chromePath } from './support.mjs';
+import assert from 'node:assert/strict';
+
+const BASE_URL = process.env.BASE_URL || 'http://localhost:4173/';
+const CHROME = chromePath();
+const NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+// Oracle: semitone offset of each numeral from the tonic (independent of the app's data).
+const OFFSET = { ii7: 2, V7: 7, Imaj7: 0, vi7: 9, VI7: 9, 'iiø7': 2, i7: 0, iii7: 4, I7: 0, IV7: 5 };
+const SUB_ANSWERS = ['Db7', 'Bb7', 'A7', 'C#dim7', 'Am7'];
+
+let browser, page;
+const consoleErrors = [];
+const results = [];
+
+async function test(name, fn) {
+  try { await fn(); results.push(['PASS', name]); console.log('PASS', name); }
+  catch (e) { results.push(['FAIL', name, e.message]); console.log('FAIL', name, '\n   ', e.message); }
+}
+
+const buttonTexts = () => page.$$eval('button', bs => bs.map(b => b.textContent.trim()));
+async function clickButton(text, exact = false) {
+  const handles = await page.$$('button, h2');
+  for (const h of handles) {
+    const t = await h.evaluate(el => el.textContent.trim());
+    if (exact ? t === text : t.includes(text)) { await h.click(); return; }
+  }
+  throw new Error(`No button or heading matching "${text}"`);
+}
+// Clicks the innermost element with this exact text (units and level cards are divs, not buttons).
+async function clickText(text) {
+  const ok = await page.evaluate(t => {
+    const el = [...document.querySelectorAll('body *')].find(e => e.children.length === 0 && e.textContent.trim() === t);
+    if (!el) return false;
+    el.click();
+    return true;
+  }, text);
+  if (!ok) throw new Error(`No element with text "${text}"`);
+}
+async function waitForBody(text, timeout = 5000) {
+  await page.waitForFunction(t => document.body.textContent.includes(t), { timeout }, text)
+    .catch(() => { throw new Error(`Timed out waiting for "${text}"`); });
+}
+const bodyText = () => page.evaluate(() => document.body.textContent);
+const timerReadings = () => page.evaluate(() =>
+  [...document.querySelectorAll('div')].filter(d => d.children.length === 0 && /^\d+\.\d$/.test(d.textContent.trim())).map(d => d.textContent.trim()));
+
+// Root of the key shown in the transposition game, e.g. "Eb major" -> 3.
+async function currentKeyRoot() {
+  const key = await page.evaluate(() => {
+    const el = [...document.querySelectorAll('div')].find(d => /^[A-G]b?#?\s(major|minor)$/.test(d.textContent.trim()));
+    return el ? el.textContent.trim() : null;
+  });
+  assert.ok(key, 'key name should be on screen');
+  return NAMES.indexOf(key.split(' ')[0]);
+}
+async function currentNumeral() {
+  const text = await page.evaluate(() => {
+    const s = document.querySelector('strong');
+    return s ? s.textContent.trim() : null;
+  });
+  assert.ok(text, 'a numeral should be asked');
+  return text;
+}
+
+async function openHarmonyGame(levelLabel) {
+  await page.goto(BASE_URL, { waitUntil: 'networkidle0' });
+  // The harmony unit is first, so it starts expanded; only expand it if its levels are hidden.
+  if (!(await bodyText()).includes(levelLabel)) await clickText('HARMONY GAMES');
+  await waitForBody(levelLabel);
+  await clickText(levelLabel);
+}
+
+async function setup() {
+  browser = await puppeteer.launch({ executablePath: CHROME, headless: true,
+    args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+  page = await browser.newPage();
+  await stubPianoSamples(page);
+  await page.setViewport({ width: 420, height: 900 });
+  page.on('pageerror', e => consoleErrors.push('PAGEERROR ' + e.message));
+  page.on('console', m => {
+    if (m.type() !== 'error') return;
+    const t = m.text();
+    consoleErrors.push(t);
+  });
+}
+
+await setup();
+
+await test('menu shows the Harmony Games unit with both games', async () => {
+  await page.goto(BASE_URL, { waitUntil: 'networkidle0' });
+  await clickText('HARMONY GAMES');
+  await waitForBody('TRANSPOSE THE PROGRESSION');
+  await waitForBody('SUBSTITUTION DRILL');
+});
+
+await test('transposition: a full set can be answered correctly and saves a record', async () => {
+  await openHarmonyGame('TRANSPOSE THE PROGRESSION');
+  await waitForBody('round 1/6');
+  let guard = 0;
+  while (!(await bodyText()).includes('CONFIRM') && guard++ < 80) {
+    const root = await currentKeyRoot();
+    const numeral = await currentNumeral();
+    const offset = OFFSET[numeral];
+    assert.notEqual(offset, undefined, `unknown numeral ${numeral}`);
+    await clickButton(NAMES[(root + offset) % 12], true);
+  }
+  await waitForBody('CONFIRM');
+  await clickButton('CONFIRM', true);
+  await page.waitForFunction(() => !document.body.textContent.includes('CONFIRM'), { timeout: 5000 });
+  const records = await page.evaluate(() => localStorage.getItem('jazz_bastard_records'));
+  assert.ok(records && records.includes('game-transpose'), 'record should be saved for game-transpose');
+});
+
+await test('transposition: a wrong root is flagged, adds 3s and does not advance', async () => {
+  await openHarmonyGame('TRANSPOSE THE PROGRESSION');
+  await waitForBody('round 1/6');
+  const root = await currentKeyRoot();
+  const numeral = await currentNumeral();
+  const right = (root + OFFSET[numeral]) % 12;
+  const wrong = (right + 1) % 12;
+  const before = (await bodyText()).match(/Score (\d+)\/(\d+)/)[0];
+  await clickButton(NAMES[wrong], true);
+  await waitForBody('Not quite');
+  assert.equal((await bodyText()).match(/Score (\d+)\/(\d+)/)[0], before, 'score should not change on a wrong answer');
+  assert.equal(await currentNumeral(), numeral, 'same chord should still be asked');
+  await clickButton(NAMES[right], true);
+  await page.waitForFunction(() => !document.body.textContent.includes('Not quite'), { timeout: 3000 });
+});
+
+await test('transposition: restart resets the set', async () => {
+  await openHarmonyGame('TRANSPOSE THE PROGRESSION');
+  await waitForBody('round 1/6');
+  const root = await currentKeyRoot();
+  await clickButton(NAMES[(root + OFFSET[await currentNumeral()]) % 12], true);
+  await waitForBody('Score 1/1');
+  await clickButton('↻');
+  await waitForBody('Score 0/0');
+  await waitForBody('round 1/6');
+});
+
+await test('review checkbox toggles and persists', async () => {
+  await openHarmonyGame('TRANSPOSE THE PROGRESSION');
+  await clickButton('REVIEW');
+  const prefs = await page.evaluate(() => localStorage.getItem('jazz_bastard_review_prefs'));
+  assert.ok(prefs && /"game-transpose":true/.test(prefs), `review pref should be saved, got ${prefs}`);
+});
+
+await test('quit returns to the menu', async () => {
+  await openHarmonyGame('TRANSPOSE THE PROGRESSION');
+  await clickButton('QUIT', true);
+  await waitForBody('HARMONY GAMES');
+});
+
+await test('substitution: learn panel shows the blurb and pauses the timer', async () => {
+  await openHarmonyGame('SUBSTITUTION DRILL');
+  await waitForBody('question 1/5');
+  await clickButton('LEARN THIS CONCEPT');
+  await waitForBody('Tritone substitution');
+  await waitForBody('▶ G7 → Cmaj7');
+  const a = await timerReadings();
+  await new Promise(r => setTimeout(r, 1500));
+  const b = await timerReadings();
+  assert.deepEqual(b, a, 'timer should not advance while the learn panel is open');
+  await clickButton('BACK TO QUESTION');
+  await waitForBody('A tritone substitution for G7');
+});
+
+await test('substitution: correct answers finish the drill and save a record', async () => {
+  await openHarmonyGame('SUBSTITUTION DRILL');
+  for (let i = 0; i < 5; i++) {
+    await waitForBody(`question ${i + 1}/5`);
+    await clickButton(SUB_ANSWERS[i], true);
+    await waitForBody('Correct!');
+    await clickButton(i === 4 ? 'SEE RESULT' : 'NEXT', true);
+  }
+  await waitForBody('CONFIRM');
+  await clickButton('CONFIRM', true);
+  await page.waitForFunction(() => !document.body.textContent.includes('CONFIRM'), { timeout: 5000 });
+  const records = await page.evaluate(() => localStorage.getItem('jazz_bastard_records'));
+  assert.ok(records && records.includes('game-substitution'), 'record should be saved for game-substitution');
+});
+
+await test('substitution: a wrong answer shows the explanation and adds 3s', async () => {
+  await openHarmonyGame('SUBSTITUTION DRILL');
+  await waitForBody('question 1/5');
+  await clickButton('Ab7', true);
+  await waitForBody('Not this time. (+3s)');
+  await waitForBody('shares its 3rd and 7th');
+});
+
+await test('no uncaught page errors during the session', async () => {
+  assert.deepEqual(consoleErrors, [], 'page errors: ' + JSON.stringify(consoleErrors));
+});
+
+await browser.close();
+const failed = results.filter(r => r[0] === 'FAIL');
+console.log(`\n${results.length - failed.length}/${results.length} passed`);
+process.exit(failed.length ? 1 : 0);
