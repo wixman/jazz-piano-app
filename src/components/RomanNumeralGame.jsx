@@ -3,8 +3,7 @@ import { computeStars } from '../utils/helpers';
 import {
   CIRCLE_OF_FIFTHS,
   generateRomanDirectQuiz,
-  generateRomanReverseQuiz,
-  spellNote // Ensure this is exported from theoryEngine
+  generateRomanReverseQuiz
 } from '../logic/theoryEngine';
 import ReviewToggle from './ReviewToggle';
 

@@ -1,7 +1,6 @@
 export const COLORS = {
   MINT:   { bg: "#58cc02", shadow: "#46a302" },
   PURPLE: { bg: "#ce82ff", shadow: "#af69e0" },
-  CORAL:  { bg: "#ff5252", shadow: "#e54949" },
   GOLD:   { bg: "#ffc800", shadow: "#e5a400" },
   SLATE:  { bg: "#777777", shadow: "#555555" },
   CORAL: { bg: "#ff7f50", shadow: "#cc6640" },

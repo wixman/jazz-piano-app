@@ -116,13 +116,13 @@ function FinishScreen({ time, bestRecord, stars, onConfirm, label }) {
 }
 
 function TranspositionGame({ level, onBack, onWin, onRestart, bestRecord, inReview, onToggleReview }) {
-  const [rounds, setRounds] = useState(() => makeRounds(ROUNDS));
+  const [rounds] = useState(() => makeRounds(ROUNDS));
   const [r, setR] = useState(0);
   const [step, setStep] = useState(0);
   const [missed, setMissed] = useState(false);
   const [wrongPc, setWrongPc] = useState(null);
   const [mistakes, setMistakes] = useState(0);
-  const [totalChords, setTotalChords] = useState(() => rounds.reduce((n, x) => n + x.prog.chords.length, 0));
+  const totalChords = rounds.reduce((n, x) => n + x.prog.chords.length, 0);
   const [score, setScore] = useState(0);
   const [attempts, setAttempts] = useState(0);
   const [complete, setComplete] = useState(false);

@@ -23,10 +23,11 @@ export default function RecordsScreen({ records, onClose }) {
     return b.time - a.time; // longest first — surfaces outliers
   });
 
+  const [now] = useState(() => Date.now());
   const maxTime = Math.max(1, ...rows.map(r => r.time));
   const daysAgo = (t) => {
     if (!t) return '—';
-    const d = Math.floor((Date.now() - t) / 86400000);
+    const d = Math.floor((now - t) / 86400000);
     return d === 0 ? 'today' : d === 1 ? '1d' : `${d}d`;
   };
 
