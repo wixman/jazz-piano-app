@@ -238,6 +238,7 @@ function SubstitutionDrill({ level, onBack, onWin, onRestart, bestRecord, inRevi
 
   const playExample = async chordNames => {
     await Tone.start();
+    sampler.releaseAll();
     const now = Tone.now();
     chordNames.forEach((name, idx) => sampler.triggerAttackRelease(CHORDS[name], '2n', now + idx * 1.4));
   };
