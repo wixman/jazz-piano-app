@@ -1,0 +1,8 @@
+{
+  "short_name": "Jazz Bastard",
+  "name": "Jazz Bastard: Music Training",
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#050505",
+  "background_color": "#050505"
+}

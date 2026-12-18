@@ -1,0 +1,27 @@
+/* 1. Reset everything to black and remove margins */
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background-color: #050505; /* Matches your app's pitch black */
+  overflow: hidden;
+  position: fixed; /* Prevents the "rubber-band" bounce when you play */
+  -webkit-user-select: none; /* Stops text highlighting while playing */
+  user-select: none;
+}
+
+/* 2. Kill the blue highlight on Android/Chrome */
+button, 
+button:active, 
+button:focus {
+  -webkit-tap-highlight-color: transparent !important;
+  outline: none !important;
+}
+
+/* 3. Ensure the app centers perfectly */
+#root {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

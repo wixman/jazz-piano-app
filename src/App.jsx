@@ -1,208 +1,770 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import * as Tone from 'tone';
+import PianoGame from './components/PianoGame';
+import QuizGame from './components/QuizGame';
+import ProgressionGame from './components/ProgressionGame';
+import InversionGame from './components/InversionGame';
+import RomanNumeralGame from './components/RomanNumeralGame';
+import EarTrainingGame from './components/EarTrainingGame';
+import CallResponseGame from './components/CallResponseGame';
+import TheoryGame from './components/TheoryGame';
+import SandboxScreen from './components/SandboxScreen';
+import RecordsScreen from './components/RecordsScreen';
 
-function App() {
-  const [activeNotes, setActiveNotes] = useState(new Set());
-  const [currentGoal, setCurrentGoal] = useState(0);
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [octave, setOctave] = useState(4);
+import { roadmap } from './data/roadmap';
+import { generateChapter2Drill } from './data/chapter2';
 
-  // Load High-Impact Bold Fonts
-  useEffect(() => {
-    const link = document.createElement('link');
-    link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap';
-    link.rel = 'stylesheet';
-    document.head.appendChild(link);
-  }, []);
+// FIREBASE IMPORTS
+import { auth, db, signInWithGoogle, logout } from './firebase';
+import { onAuthStateChanged, getRedirectResult } from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 
-const sampler = useMemo(() => {
-    return new Tone.Sampler({
-      urls: {
-        "A0": "A0.mp3", "C1": "C1.mp3", "D#1": "Ds1.mp3", "F#1": "Fs1.mp3",
-        "A1": "A1.mp3", "C2": "C2.mp3", "D#2": "Ds2.mp3", "F#2": "Fs2.mp3",
-        "A2": "A2.mp3", "C3": "C3.mp3", "D#3": "Ds3.mp3", "F#3": "Fs3.mp3",
-        "A3": "A3.mp3", "C4": "C4.mp3", "D#4": "Ds4.mp3", "F#4": "Fs4.mp3",
-        "A4": "A4.mp3", "C5": "C5.mp3", "D#5": "Ds5.mp3", "F#5": "Fs5.mp3",
-      },
-      release: 1,
-      // Lowering the volume to -10 decibels prevents stacking notes from clipping
-      volume: -10, 
-      baseUrl: "https://tonejs.github.io/audio/salamander/",
-      onload: () => setIsLoaded(true)
-    }).toDestination();
-  }, []);
+import { 
+  CIRCLE_OF_FIFTHS, 
+  FORMULAS, 
+  HINTS, 
+  buildScale, 
+  get251Sequence,
+  generateInversions, 
+  generateRelativeQuiz, 
+  generateChordQuiz, 
+  generateDeGregShells,
+  generateShellBlitz,
+  generateGuideTones,
+  generateMinorGuideTones,
+  generateGuideToneBlitz,
+  generateGuideTones9,
+  generateDiatonicGuideTones,
+  generateNinthBlitz,
+  generateColorBlitz,
+  generateDiatonic7ths,
+  generateDiatonicChallenge,
+  generateRootless251,
+  generateTurnaround
+} from './logic/theoryEngine';
 
-  useEffect(() => {
-    // A Limiter acts like a safety ceiling so the sound never distorts
-    const limiter = new Tone.Limiter(-2).toDestination();
-    const reverb = new Tone.Reverb({ decay: 2.5, wet: 0.2 }).connect(limiter);
-    sampler.connect(reverb);
-  }, [sampler]);
+const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
-  const lessons = useMemo(() => [
-    { name: "Dm7", type: "II MINOR", notes: ["D", "F", "A", "C"] },
-    { name: "G7", type: "V DOMINANT", notes: ["G", "B", "D", "F"] },
-    { name: "Cmaj7", type: "I MAJOR", notes: ["C", "E", "G", "B"] }
-  ], []);
-
-  const pianoKeys = [
-    { name: "C", isBlack: false }, { name: "C#", isBlack: true },
-    { name: "D", isBlack: false }, { name: "D#", isBlack: true },
-    { name: "E", isBlack: false }, { name: "F", isBlack: false },
-    { name: "F#", isBlack: true }, { name: "G", isBlack: false },
-    { name: "G#", isBlack: true }, { name: "A", isBlack: false },
-    { name: "A#", isBlack: true }, { name: "B", isBlack: false },
-    { name: "C", isBlack: false, nextOctave: true }
-  ].map(k => ({
-    note: `${k.name}${k.nextOctave ? octave + 1 : octave}`,
-    isBlack: k.isBlack,
-    label: k.name
+const generateBlitzNotes = () => {
+  const pool = [...NOTES, ...NOTES];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, 15).map(n => ({
+    name: n.replace("A#", "Bb").replace("D#", "Eb").replace("G#", "Ab").replace("C#", "Db").replace("F#", "Gb"),
+    notes: [n],
+    startNote: "C3"
   }));
+};
 
-  const toggleNote = (note) => {
-    if (!isLoaded) return;
-    Tone.start();
-    setActiveNotes((prev) => {
-      const next = new Set(prev);
-      if (next.has(note)) {
-        sampler.triggerRelease(note);
-        next.delete(note);
+const generateIntervalBlitz = () => {
+  const intervals = [
+    { label: "m2", s: 1 }, { label: "M2", s: 2 }, { label: "m3", s: 3 }, { label: "M3", s: 4 },
+    { label: "P4", s: 5 }, { label: "d5", s: 6 }, { label: "P5", s: 7 }, { label: "m6", s: 8 },
+    { label: "M6", s: 9 }, { label: "m7", s: 10 }, { label: "M7", s: 11 }
+  ];
+  return Array.from({ length: 15 }, () => {
+    const rootIdx = Math.floor(Math.random() * NOTES.length);
+    const interval = intervals[Math.floor(Math.random() * intervals.length)];
+    return {
+      name: `${interval.label} OF\n${NOTES[rootIdx].replace("A#", "Bb")}`,
+      notes: [NOTES[(rootIdx + interval.s) % 12]],
+      startNote: "C3"
+    };
+  });
+};
+
+export default function App() {
+  const [settings, setSettings] = useState({ showKeyLabels: false });
+  const [showSettings, setShowSettings] = useState(false);
+  const [view, setView] = useState('MENU');
+  const [activeLevel, setActiveLevel] = useState(null);
+  const [fontLoaded, setFontLoaded] = useState(false);
+  const [user, setUser] = useState(null);
+  const [gameKey, setGameKey] = useState(0);
+  const [showSandbox, setShowSandbox] = useState(false);
+  const [showRecords, setShowRecords] = useState(false);
+
+  // GLOBAL MUTE (persists, drives the Tone.js master output)
+  const [muted, setMuted] = useState(() => localStorage.getItem('jazz_bastard_muted') === 'true');
+
+  useEffect(() => {
+    Tone.Destination.mute = muted;
+    localStorage.setItem('jazz_bastard_muted', String(muted));
+  }, [muted]);
+
+  // LAYOUT STATE
+  const [activeUnit, setActiveUnit] = useState(roadmap[0]?.id); 
+  const [mainTab, setMainTab] = useState('ROADMAP'); 
+
+  // UPGRADED RECORDS STATE (Handles Migration to Timestamps)
+  const [records, setRecords] = useState(() => {
+    const saved = localStorage.getItem('jazz_bastard_records');
+    if (!saved) return {};
+    
+    const parsed = JSON.parse(saved);
+    const migrated = {};
+    Object.keys(parsed).forEach(key => {
+      if (typeof parsed[key] === 'number') {
+        migrated[key] = { time: parsed[key], lastPlayed: Date.now() };
       } else {
-        sampler.triggerAttack(note);
-        next.add(note);
+        migrated[key] = parsed[key];
+      }
+    });
+    return migrated;
+  });
+
+  // REVIEW PREFERENCES — a level is in the daily list ONLY if its checkbox is
+  // checked (default OFF). You curate your daily practice by ticking drills.
+  const [reviewPrefs, setReviewPrefs] = useState(() => {
+    const saved = localStorage.getItem('jazz_bastard_review_prefs');
+    return saved ? JSON.parse(saved) : {};
+  });
+
+  const isInReview = (levelId) => reviewPrefs[levelId] === true;
+
+  const toggleReview = (levelId) => {
+    setReviewPrefs(prev => {
+      const next = { ...prev, [levelId]: !(prev[levelId] === true) };
+      localStorage.setItem('jazz_bastard_review_prefs', JSON.stringify(next));
+      if (user) {
+        setDoc(doc(db, "users", user.uid), { reviewPrefs: next }, { merge: true })
+          .catch(err => console.error("Review pref cloud save failed:", err));
       }
       return next;
     });
   };
 
-  useEffect(() => {
-    const goalLetters = lessons[currentGoal].notes;
-    const activeLetters = [...activeNotes].map(n => n.replace(/[0-9]/g, ''));
-    const isCorrect = goalLetters.every(letter => activeLetters.includes(letter)) && 
-                      activeLetters.length === goalLetters.length;
+  const coolBlue = "#38bdf8";
 
-    if (isCorrect) {
-      setTimeout(() => {
-        sampler.releaseAll(); 
-        setCurrentGoal((prev) => (prev + 1) % lessons.length);
-        setActiveNotes(new Set());
-      }, 800);
-    }
-  }, [activeNotes, currentGoal, lessons, sampler]);
+  const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const doneToday = (record) => !!record && record.lastPlayed >= startOfToday();
 
-  if (!isLoaded) {
-    return (
-      <div style={{ 
-        display: 'flex', alignItems: 'center', justifyContent: 'center', 
-        minHeight: '100vh', backgroundColor: '#000', color: '#fbbf24',
-        fontFamily: "'Inter', sans-serif", fontWeight: 900, fontSize: '1.2rem', textTransform: 'uppercase'
-      }}>
-        Tuning Piano...
-      </div>
-    );
-  }
+  // Levels that belong in the daily list (checkbox ticked)
+  const isReviewEligible = (level) => !level.break && level.type !== 'THEORY' && isInReview(level.id);
 
-  const controlButtonStyle = {
-    background: 'none',
-    border: '2px solid #fbbf24',
-    color: '#fbbf24',
-    padding: '12px 24px',
-    borderRadius: '4px',
-    cursor: 'pointer',
-    fontSize: '1.2rem',
-    fontWeight: 900,
-    fontFamily: "'Inter', sans-serif",
-    minWidth: '60px',
-    transition: 'all 0.1s',
-    textTransform: 'uppercase'
+  // DAILY STREAK ( + best: all-time highest streak )
+  const [streak, setStreak] = useState(() => {
+    const saved = localStorage.getItem('jazz_bastard_streak');
+    return saved ? JSON.parse(saved) : { count: 0, lastDay: null, best: 0 };
+  });
+
+  // Streak only displays if still alive (cleared today or yesterday)
+  const displayStreak = () => {
+    if (!streak.lastDay) return 0;
+    const today = new Date().toDateString();
+    const yesterday = new Date(Date.now() - 86400000).toDateString();
+    return (streak.lastDay === today || streak.lastDay === yesterday) ? streak.count : 0;
   };
 
-  return (
-    <div style={{ 
-      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-      minHeight: '100vh', backgroundColor: '#050505', color: '#fff', 
-      fontFamily: "'Inter', sans-serif", touchAction: 'none', overflow: 'hidden'
-    }}>
+  const saveStreak = (next) => {
+    const withBest = { ...next, best: Math.max(next.count, streak.best || 0) };
+    setStreak(withBest);
+    localStorage.setItem('jazz_bastard_streak', JSON.stringify(withBest));
+    if (user) {
+      setDoc(doc(db, "users", user.uid), { streak: withBest }, { merge: true })
+        .catch(err => console.error("Streak cloud save failed:", err));
+    }
+  };
+
+  // A checked drill is "due" until it's been played today.
+  const countDueReviews = (recordsMap) => {
+    let due = 0;
+    roadmap.forEach(unit => unit.levels.forEach(level => {
+      if (!isReviewEligible(level)) return;
+      if (!doneToday(recordsMap[level.id])) due++;
+    }));
+    return due;
+  };
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      if (currentUser) {
+        setUser(currentUser);
+        loadCloudScores(currentUser.uid);
+        setView('MENU');
+      } else {
+        setUser(null);
+      }
+    });
+    getRedirectResult(auth).catch((error) => {
+      console.error("Auth Redirect Error:", error.code, error.message);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const loadCloudScores = async (uid) => {
+    try {
+      const userDoc = await getDoc(doc(db, "users", uid));
+      if (userDoc.exists()) {
+        // Merge review preferences (cloud wins on conflicts)
+        const cloudPrefs = userDoc.data().reviewPrefs;
+        if (cloudPrefs) {
+          setReviewPrefs(prev => {
+            const merged = { ...prev, ...cloudPrefs };
+            localStorage.setItem('jazz_bastard_review_prefs', JSON.stringify(merged));
+            return merged;
+          });
+        }
+
+        // Merge streak (most recent day wins; higher count breaks ties).
+        // The all-time best is kept as the max across both devices.
+        const cloudStreak = userDoc.data().streak;
+        if (cloudStreak && cloudStreak.lastDay) {
+          setStreak(prev => {
+            const cloudTime = new Date(cloudStreak.lastDay).getTime();
+            const localTime = prev.lastDay ? new Date(prev.lastDay).getTime() : 0;
+            const base = (cloudTime > localTime || (cloudTime === localTime && cloudStreak.count > prev.count)) ? cloudStreak : prev;
+            const winner = { ...base, best: Math.max(cloudStreak.best || 0, prev.best || 0, base.count || 0) };
+            localStorage.setItem('jazz_bastard_streak', JSON.stringify(winner));
+            return winner;
+          });
+        }
+
+        const cloudData = userDoc.data().scores || {};
+        setRecords(prev => {
+          const merged = { ...prev };
+          Object.keys(cloudData).forEach(key => {
+            const cloudRecord = cloudData[key];
+            const localRecord = merged[key];
+            
+            const cloudTime = typeof cloudRecord === 'number' ? cloudRecord : cloudRecord.time;
+            const cloudLastPlayed = typeof cloudRecord === 'number' ? Date.now() : cloudRecord.lastPlayed;
+            const cloudStars = typeof cloudRecord === 'number' ? 0 : (cloudRecord.stars || 0);
+
+            if (!localRecord) {
+              merged[key] = { time: cloudTime, lastPlayed: cloudLastPlayed, stars: cloudStars };
+            } else {
+              // Best time, most recent practice, and best stars, taken independently
+              merged[key] = {
+                time: Math.min(cloudTime, localRecord.time),
+                lastPlayed: Math.max(cloudLastPlayed || 0, localRecord.lastPlayed || 0),
+                stars: Math.max(cloudStars, localRecord.stars || 0)
+              };
+            }
+          });
+          localStorage.setItem('jazz_bastard_records', JSON.stringify(merged));
+          return merged;
+        });
+      }
+    } catch (err) {
+      console.error("Error loading cloud scores:", err);
+    }
+  };
+
+  const saveScoreToCloud = async (levelId, recordData) => {
+    if (user) {
+      try {
+        const userRef = doc(db, "users", user.uid);
+        await setDoc(userRef, {
+          scores: { [levelId]: recordData }
+        }, { merge: true });
+      } catch (err) {
+        console.error("Cloud save failed:", err);
+      }
+    }
+  };
+
+  useEffect(() => {
+    const link = document.createElement('link');
+    link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@900&display=swap';
+    link.rel = 'stylesheet';
+    document.head.appendChild(link);
+    const style = document.createElement('style');
+    style.innerHTML = `
+      body { margin: 0; background-color: #07070c; display: flex; justify-content: center; min-height: 100vh; user-select: none; touch-action: none; }
+      #mobile-viewport { width: 100vw; height: 100dvh; max-width: 412px; background:
+        radial-gradient(120% 60% at 50% -10%, rgba(124,58,237,0.28) 0%, rgba(56,189,248,0.10) 32%, rgba(7,7,12,0) 62%),
+        radial-gradient(90% 50% at 50% 110%, rgba(56,189,248,0.10) 0%, rgba(7,7,12,0) 60%),
+        #07070c;
+        background-attachment: fixed; position: relative; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; opacity: 0; transition: opacity 0.5s ease-in; }
+      #mobile-viewport.ready { opacity: 1; }
+      * { font-family: 'Inter', sans-serif !important; -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+      .login-chip { padding: 6px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; color: #888; font-size: 10px; font-weight: 900; cursor: pointer; transition: 0.2s; }
+      .login-chip:hover { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
+      @keyframes pop { 0% { transform: scale(0); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+      @keyframes fabFloat { 0%,100% { box-shadow: 0 0 18px rgba(56,189,248,0.55); } 50% { box-shadow: 0 0 28px rgba(124,58,237,0.75); } }
+      /* Frosted glass bottom nav */
+      .nav-glass { background: rgba(12,12,20,0.72); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-top: 1px solid rgba(255,255,255,0.06); box-shadow: 0 -8px 30px rgba(0,0,0,0.5); }
+      /* Raised glowing sandbox button */
+      .nav-fab { display: flex; align-items: center; justify-content: center; width: 50px; height: 50px; margin-top: -26px; border-radius: 16px; font-size: 24px;
+        background: linear-gradient(145deg, #38bdf8, #7c3aed); border: 1px solid rgba(255,255,255,0.18); animation: fabFloat 3s ease-in-out infinite; }
+      /* Gradient accent card border on active units */
+      .unit-active { background: linear-gradient(180deg, rgba(56,189,248,0.10), rgba(124,58,237,0.06)) !important; border: 1px solid rgba(124,58,237,0.35) !important; box-shadow: 0 0 24px rgba(56,189,248,0.12); }
+      .logo-glow { text-shadow: 0 0 24px rgba(56,189,248,0.55), 0 0 48px rgba(124,58,237,0.35); }
+    `;
+    document.head.appendChild(style);
+    document.fonts.ready.then(() => setTimeout(() => setFontLoaded(true), 150));
+  }, []);
+
+  const clearRecords = () => {
+    if (!window.confirm("Reset ALL progress? This wipes your best times, daily streak, and review list — on every device.")) return;
+
+    // Local
+    setRecords({});
+    setReviewPrefs({});
+    setStreak({ count: 0, lastDay: null, best: 0 });
+    localStorage.removeItem('jazz_bastard_records');
+    localStorage.removeItem('jazz_bastard_review_prefs');
+    localStorage.removeItem('jazz_bastard_streak');
+
+    // Cloud (if signed in)
+    if (user) {
+      setDoc(doc(db, "users", user.uid), {
+        scores: {}, reviewPrefs: {}, streak: { count: 0, lastDay: null, best: 0 }
+      }, { merge: true }).catch(err => console.error("Cloud reset failed:", err));
+    }
+
+    setShowSettings(false);
+  };
+
+  const startLevel = (id, level) => {
+    let finalLevel = { ...level };
+
+    if (level.type === 'EAR') {
+      setActiveLevel(finalLevel);
+      setView('EAR_GAME');
+      return;
+    }
+    if (level.type === 'CALL_RESPONSE') {
+      setActiveLevel(finalLevel);
+      setView('CALL_GAME');
+      return;
+    }
+    if (level.type === 'INVERSION_RECOGNITION' || level.type === 'CHORD_ID') {
+      setActiveLevel(finalLevel);
+      setView('INVERSION_GAME');
+      return;
+    }
+    if (level.type === 'THEORY_GAME') {
+      setActiveLevel(finalLevel);
+      setView('THEORY_GAME');
+      return;
+    }
+    if (level.type === 'ROMAN_QUIZ') {
+      setActiveLevel(finalLevel);
+      setView('ROMAN_DRILL');
+      return;
+    }
+    if (level.type === "PROGRESSION_QUIZ") {
+      const keys = [...CIRCLE_OF_FIFTHS].sort(() => Math.random() - 0.5).slice(0, 6);
+      finalLevel.chords = keys.map(key => ({
+        key: key,
+        name: `${level.isMinor ? 'MINOR' : 'MAJOR'} 2-5-1 IN ${key}`,
+        sequence: get251Sequence(key, level.isMinor) 
+      }));
+      setActiveLevel(finalLevel);
+      setView('PROGRESSION_GAME');
+      return;
+    }
+    if (level.isRandomBlitz) finalLevel.chords = generateBlitzNotes();
+    else if (level.isIntervalBlitz) finalLevel.chords = generateIntervalBlitz();
+    else if (level.type === "QUIZ") {
+      if (level.quizType) finalLevel.chords = generateRelativeQuiz(level.quizType);
+      else if (level.isInversion) finalLevel.chords = generateInversions(level.invType);
+      else if (level.formulaKey) finalLevel.chords = generateChordQuiz(level.formulaKey);
+    } else if (level.type === "PIANO") {
       
-      <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-        <h1 style={{ 
-          fontSize: '4.5rem', margin: '0', fontWeight: 900, lineHeight: '0.9',
-          letterSpacing: '-3px', textTransform: 'uppercase', color: '#fbbf24' 
-        }}>
-          JAZZ<br/>PIANO
-        </h1>
-        <div style={{ 
-          marginTop: '20px', padding: '15px 30px', border: '4px solid #fff', 
-          display: 'inline-block', backgroundColor: 'rgba(255,255,255,0.02)'
-        }}>
-          <span style={{ fontSize: '0.7rem', letterSpacing: '3px', fontWeight: 700, opacity: 0.6 }}>{lessons[currentGoal].type}</span><br/>
-          <strong style={{ fontSize: '2.5rem', fontWeight: 900 }}>
-            {lessons[currentGoal].name}
-          </strong>
+      // NEW SHELL VOICINGS
+      if (level.isShellBlitz) finalLevel.chords = generateShellBlitz();
+      else if (level.isDeGregA) finalLevel.chords = generateDeGregShells('A');
+      else if (level.isDeGregB) finalLevel.chords = generateDeGregShells('B');
+
+      // VOICING LAB
+      else if (level.isGuideTones) finalLevel.chords = generateGuideTones(level.isGuideTones);
+      else if (level.isMinorGuideTones) finalLevel.chords = generateMinorGuideTones(level.isMinorGuideTones);
+      else if (level.isGuideTones9) finalLevel.chords = generateGuideTones9(level.isGuideTones9);
+      else if (level.isDiatonicGuides) finalLevel.chords = generateDiatonicGuideTones(level.isDiatonicGuides);
+      else if (level.isGuideToneBlitz) finalLevel.chords = generateGuideToneBlitz();
+      else if (level.isNinthBlitz) finalLevel.chords = generateNinthBlitz();
+      else if (level.isColorBlitz) finalLevel.chords = generateColorBlitz();
+      else if (level.isRootless251) finalLevel.chords = generateRootless251();
+      else if (level.isTurnaround) finalLevel.chords = generateTurnaround();
+      else if (level.bookDrill != null) finalLevel.chords = generateChapter2Drill(level.bookDrill);
+      else if (level.isDiatonic7ths) finalLevel.chords = generateDiatonic7ths();
+      else if (level.isDiatonicChallenge) finalLevel.chords = generateDiatonicChallenge();
+
+      // EXISTING PIANO GAMES
+      else if (level.isInversion) finalLevel.chords = generateInversions(level.invType);
+      else if (level.formulaKey) {
+        finalLevel.isSequential = id.includes('scale') || id.includes('minor') || id.includes('mode');
+        finalLevel.isMelodicMinor = level.isMelodic;
+        finalLevel.formula = HINTS[level.formulaKey];
+        finalLevel.chords = [...CIRCLE_OF_FIFTHS].sort(() => Math.random() - 0.5).slice(0, 7).map(key => ({
+          name: `${key}\n${level.label.split(' ')[0]}`,
+          notes: buildScale(key, FORMULAS[level.formulaKey]),
+          descendingNotes: level.isMelodic ? buildScale(key, FORMULAS.MEL_MINOR_DN) : [],
+          startNote: `${key}${["G", "A", "B", "F"].includes(key) ? '2' : '3'}`
+        }));
+      }
+    }
+    setTimeout(() => { setActiveLevel(finalLevel); setView(level.type === 'QUIZ' ? 'QUIZ' : 'GAME'); }, 150);
+  };
+
+  // Restart the current drill from scratch (fresh random content + remount)
+  const restartLevel = () => {
+    if (!activeLevel) return;
+    setGameKey(k => k + 1);
+    for (const unit of roadmap) {
+      for (const l of unit.levels) {
+        if (!l.break && l.id === activeLevel.id) { startLevel(l.id, l); return; }
+      }
+    }
+  };
+
+  const handleWin = (levelId, finalTime, stars = 0) => {
+    const currentRecord = records[levelId];
+    const isNewBest = !currentRecord || finalTime < currentRecord.time;
+    const bestTime = isNewBest ? finalTime : currentRecord.time;
+    const bestStars = Math.max(stars, currentRecord?.stars || 0);
+
+    const newRecords = {
+      ...records,
+      [levelId]: { time: bestTime, lastPlayed: Date.now(), stars: bestStars }
+    };
+
+    setRecords(newRecords);
+    localStorage.setItem('jazz_bastard_records', JSON.stringify(newRecords));
+    saveScoreToCloud(levelId, newRecords[levelId]);
+
+    // Streak: increments the first time the daily review queue is cleared
+    if (countDueReviews(newRecords) === 0) {
+      const today = new Date().toDateString();
+      if (streak.lastDay !== today) {
+        const yesterday = new Date(Date.now() - 86400000).toDateString();
+        saveStreak({ count: streak.lastDay === yesterday ? streak.count + 1 : 1, lastDay: today });
+      }
+    }
+
+    setView('MENU');
+  };
+
+  // Star rating display (filled gold ★ up to n, dim ★ for the rest)
+  const Stars = ({ n }) => (
+    <span style={{ fontSize: '12px', letterSpacing: '1px', whiteSpace: 'nowrap' }}>
+      <span style={{ color: '#fbbf24' }}>{'★'.repeat(n)}</span>
+      <span style={{ color: '#333' }}>{'★'.repeat(Math.max(0, 5 - n))}</span>
+    </span>
+  );
+
+  const SettingsModal = () => (
+    <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', backgroundColor: 'rgba(0,0,0,0.95)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+      <div style={{ backgroundColor: '#1a1a1a', width: '100%', maxWidth: '350px', borderRadius: '24px', padding: '30px', border: '1px solid #333' }}>
+        <h3 style={{ color: '#fff', margin: '0 0 25px', fontWeight: 900, letterSpacing: '2px' }}>SETTINGS</h3>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
+          <span style={{ color: '#ccc', fontWeight: 600 }}>Show Key Labels</span>
+          <button onClick={() => setSettings(s => ({...s, showKeyLabels: !s.showKeyLabels}))} style={{ width: '50px', height: '26px', borderRadius: '13px', backgroundColor: settings.showKeyLabels ? '#58cc02' : '#444', position: 'relative', border: 'none', cursor: 'pointer' }}>
+            <div style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: '#fff', position: 'absolute', top: '3px', left: settings.showKeyLabels ? '27px' : '3px', transition: '0.2s' }} />
+          </button>
         </div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '30px' }}>
+          <span style={{ color: '#ccc', fontWeight: 600 }}>Sound</span>
+          <button onClick={() => setMuted(m => !m)} style={{ width: '50px', height: '26px', borderRadius: '13px', backgroundColor: !muted ? '#58cc02' : '#444', position: 'relative', border: 'none', cursor: 'pointer' }}>
+            <div style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: '#fff', position: 'absolute', top: '3px', left: !muted ? '27px' : '3px', transition: '0.2s' }} />
+          </button>
+        </div>
+        <button onClick={() => { setShowSettings(false); setShowRecords(true); }} style={{ width: '100%', padding: '14px', background: 'none', border: `1px solid ${coolBlue}`, borderRadius: '12px', color: coolBlue, fontWeight: 900, marginBottom: '12px', cursor: 'pointer', fontSize: '12px' }}>📊 VIEW RECORDS</button>
+        <button onClick={clearRecords} style={{ width: '100%', padding: '12px', background: 'none', border: '1px solid #ef4444', borderRadius: '12px', color: '#ef4444', fontWeight: 900, marginBottom: '20px', cursor: 'pointer', fontSize: '12px' }}>RESET ALL PROGRESS</button>
+        <button onClick={() => setShowSettings(false)} style={{ width: '100%', padding: '18px', backgroundColor: coolBlue, border: 'none', borderRadius: '15px', color: '#000', fontWeight: 900, cursor: 'pointer' }}>CLOSE</button>
       </div>
+    </div>
+  );
 
-      <div style={{ display: 'flex', position: 'relative', height: '240px', marginBottom: '50px', alignItems: 'flex-start' }}>
-        {pianoKeys.map((keyObj) => {
-          const isPressed = activeNotes.has(keyObj.note);
-          return (
-            <button
-              key={keyObj.note}
-              onPointerDown={(e) => { e.preventDefault(); toggleNote(keyObj.note); }}
-              style={{
-                width: keyObj.isBlack ? '40px' : '62px',
-                height: keyObj.isBlack ? '145px' : '230px',
-                zIndex: keyObj.isBlack ? 2 : 1,
-                marginLeft: keyObj.isBlack ? '-20px' : '0',
-                marginRight: keyObj.isBlack ? '-20px' : '0',
-                borderRadius: '0 0 6px 6px',
-                border: '1px solid rgba(0,0,0,0.3)',
-                cursor: 'pointer',
-                transition: 'all 0.08s ease-in-out',
-                display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
-                paddingBottom: '20px', fontSize: '11px', fontWeight: 900,
-                position: 'relative',
-                top: 0,
-                
-                // Realistic Shaded Yellow Glow
-                background: isPressed 
-                  ? 'linear-gradient(to bottom, #fffbeb, #fbbf24, #d97706)' 
-                  : keyObj.isBlack 
-                    ? 'linear-gradient(to bottom, #334, #111)' 
-                    : 'linear-gradient(to bottom, #fff, #f1f5f9)',
-                color: isPressed ? '#000' : keyObj.isBlack ? '#64748b' : '#94a3b8',
-                
-                boxShadow: isPressed 
-                  ? '0 0 50px rgba(251, 191, 36, 0.8)' 
-                  : '0 10px 15px -3px rgba(0, 0, 0, 0.5)',
-                
-                transform: isPressed ? 'translateY(6px)' : 'none',
-                userSelect: 'none',
-                WebkitUserSelect: 'none'
-              }}
-            >
-              {keyObj.label}
+  return (
+    <div id="mobile-viewport" className={fontLoaded ? 'ready' : ''}>
+      {showSettings && <SettingsModal />}
+      {showSandbox && <SandboxScreen onClose={() => setShowSandbox(false)} />}
+      {showRecords && <RecordsScreen records={records} onClose={() => setShowRecords(false)} />}
+
+      {view === 'GAME' ? (
+        <PianoGame key={`${activeLevel?.id}-${gameKey}`} settings={settings} openSettings={() => setShowSettings(true)} level={activeLevel} onBack={() => setView('MENU')} onWin={handleWin} onRestart={restartLevel} bestRecord={records[activeLevel?.id]?.time} inReview={isInReview(activeLevel?.id)} onToggleReview={() => toggleReview(activeLevel.id)} />
+      ) : view === 'QUIZ' ? (
+        <QuizGame key={`${activeLevel?.id}-${gameKey}`} level={activeLevel} onBack={() => setView('MENU')} onWin={handleWin} onRestart={restartLevel} bestRecord={records[activeLevel?.id]?.time} inReview={isInReview(activeLevel?.id)} onToggleReview={() => toggleReview(activeLevel.id)} />
+      ) : view === 'PROGRESSION_GAME' ? (
+        <ProgressionGame key={`${activeLevel?.id}-${gameKey}`} level={activeLevel} onBack={() => setView('MENU')} onWin={handleWin} onRestart={restartLevel} inReview={isInReview(activeLevel?.id)} onToggleReview={() => toggleReview(activeLevel.id)} />
+      ) : view === 'INVERSION_GAME' ? (
+        <InversionGame key={`${activeLevel?.id}-${gameKey}`} level={activeLevel} onBack={() => setView('MENU')} onWin={handleWin} onRestart={restartLevel} bestRecord={records[activeLevel?.id]?.time} inReview={isInReview(activeLevel?.id)} onToggleReview={() => toggleReview(activeLevel.id)} />
+      ) : view === 'ROMAN_DRILL' ? (
+        <RomanNumeralGame key={`${activeLevel?.id}-${gameKey}`} level={activeLevel} onBack={() => setView('MENU')} onWin={handleWin} onRestart={restartLevel} bestRecord={records[activeLevel?.id]?.time} inReview={isInReview(activeLevel?.id)} onToggleReview={() => toggleReview(activeLevel.id)} />
+      ) : view === 'EAR_GAME' ? (
+        <EarTrainingGame key={`${activeLevel?.id}-${gameKey}`} level={activeLevel} onBack={() => setView('MENU')} onWin={handleWin} onRestart={restartLevel} bestRecord={records[activeLevel?.id]?.time} inReview={isInReview(activeLevel?.id)} onToggleReview={() => toggleReview(activeLevel.id)} />
+      ) : view === 'CALL_GAME' ? (
+        <CallResponseGame key={`${activeLevel?.id}-${gameKey}`} level={activeLevel} onBack={() => setView('MENU')} onWin={handleWin} onRestart={restartLevel} bestRecord={records[activeLevel?.id]?.time} inReview={isInReview(activeLevel?.id)} onToggleReview={() => toggleReview(activeLevel.id)} />
+      ) : view === 'THEORY_GAME' ? (
+        <TheoryGame key={`${activeLevel?.id}-${gameKey}`} level={activeLevel} onBack={() => setView('MENU')} />
+      ) : view === 'LOGIN_SCREEN' ? (
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '40px', textAlign: 'center' }}>
+          <h1 style={{ color: '#38bdf8', fontSize: '32px', fontWeight: 900, marginBottom: '10px' }}>SYNC PROGRESS</h1>
+          <p style={{ color: '#888', marginBottom: '40px', fontSize: '14px', lineHeight: 1.5 }}>Save your high scores and 2-5-1 mastery across all devices.</p>
+          <button onClick={signInWithGoogle} style={{ width: '100%', padding: '20px', backgroundColor: '#fff', color: '#000', borderRadius: '15px', fontWeight: 900, border: 'none', cursor: 'pointer' }}>SIGN IN WITH GOOGLE</button>
+          <button onClick={() => setView('MENU')} style={{ marginTop: '20px', background: 'none', border: 'none', color: '#555', fontWeight: 600 }}>CONTINUE AS GUEST</button>
+        </div>
+      ) : (
+        <div style={{ flex: 1, paddingBottom: '80px', display: 'flex', flexDirection: 'column' }}>
+          
+          {/* TOP BAR: Login & Settings */}
+          <div style={{ position: 'absolute', top: '15px', right: '15px', display: 'flex', gap: '10px', alignItems: 'center', zIndex: 100 }}>
+            {user ? (
+              <div className="login-chip" onClick={logout}>{user.displayName?.split(' ')[0].toUpperCase()} (LOGOUT)</div>
+            ) : (
+              <div className="login-chip" onClick={() => setView('LOGIN_SCREEN')}>LOGIN ☁️</div>
+            )}
+            <button onClick={() => setMuted(m => !m)} title={muted ? 'Unmute' : 'Mute'} style={{ background: 'none', border: 'none', fontSize: '20px', cursor: 'pointer', opacity: muted ? 1 : 0.6 }}>{muted ? '🔇' : '🔊'}</button>
+            <button onClick={() => setShowSettings(true)} style={{ background: 'none', border: 'none', fontSize: '20px', cursor: 'pointer', opacity: 0.6 }}>⚙️</button>
+          </div>
+
+          {/* JAZZ BASTARD LOGO */}
+          <header style={{ width: '100%', padding: '50px 20px 20px', textAlign: 'center' }}>
+            <div className="logo-glow" style={{ color: "#38bdf8", width: '100%', display: 'flex', justifyContent: 'space-between', marginBottom: '-10px' }}>
+              {["J","A","Z","Z"].map((l, i) => <span key={i} style={{ fontSize: '110px', fontWeight: 900, lineHeight: 0.8, letterSpacing: '-0.08em' }}>{l}</span>)}
+            </div>
+            <div className="logo-glow" style={{ color: "#fff", padding: '15px 5px 0', width: '100%', display: 'flex', justifyContent: 'space-between' }}>
+              {["B","A","S","T","A","R","D"].map((l, i) => <span key={i} style={{ fontSize: '42px', fontWeight: 900, lineHeight: 1 }}>{l}</span>)}
+            </div>
+          </header>
+
+          {/* MAIN TAB CONTENT */}
+          <div style={{ width: '100%', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '0 15px' }}>
+            
+            {mainTab === 'ROADMAP' && (
+              <div style={{ width: '100%', maxWidth: '400px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {roadmap.map((unit) => {
+                  const isExpanded = activeUnit === unit.id;
+                  const unitColor = '#888';
+
+                  return (
+                    <div key={unit.id} style={{ width: '100%', backgroundColor: isExpanded ? 'transparent' : '#111', borderRadius: '24px', transition: 'all 0.3s ease' }}>
+                      
+                      {/* ACCORDION HEADER */}
+                      <div
+                        className={isExpanded ? 'unit-active' : ''}
+                        onClick={() => setActiveUnit(isExpanded ? null : unit.id)}
+                        style={{ width: '100%', padding: '20px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', borderRadius: '24px', backgroundColor: isExpanded ? '#1a1a1a' : 'transparent', border: isExpanded ? `1px solid ${unitColor}44` : '1px solid #222' }}
+                      >
+                        <h2 style={{ fontSize: '12px', color: isExpanded ? '#c4b5fd' : unitColor, letterSpacing: '3px', margin: 0, fontWeight: 900 }}>
+                          {unit.title}
+                        </h2>
+                        <span style={{ color: isExpanded ? '#7c3aed' : unitColor, transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.3s ease', fontSize: '12px', fontWeight: 900 }}>
+                          ▼
+                        </span>
+                      </div>
+
+                      {/* COMPACT LIST VIEW */}
+                      <div style={{ maxHeight: isExpanded ? '2000px' : '0', overflow: 'hidden', transition: 'max-height 0.4s ease-in-out', opacity: isExpanded ? 1 : 0 }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '20px 0' }}>
+                          
+                          {unit.levels.map((level, idx) => {
+                            if (level.break) return <div key={`break-${idx}`} style={{ height: '2px', backgroundColor: '#1a1a1a', margin: '10px 0' }} />;
+                            
+                            const record = records[level.id];
+
+                            // Dynamic Icons based on type
+                            const getIcon = () => {
+                              if (level.type === 'THEORY_GAME') return '🎼'; if (level.type === 'EAR') return '👂';
+                              if (level.type === 'CALL_RESPONSE') return '🎧';
+                              if (level.type === 'CHORD_ID' || level.type === 'INVERSION_RECOGNITION') return '🔎';
+                              if (level.type === 'ROMAN_QUIZ') return '🏛️';
+                              if (level.type === 'QUIZ') return '❓';
+                              if (level.id.includes('scale') || level.id.includes('minor')) return '🪜';
+                              return '🎹';
+                            };
+
+                            return (
+                              <div
+                                key={level.id}
+                                onClick={() => startLevel(level.id, level)}
+                                style={{
+                                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                                  padding: '14px 16px', backgroundColor: record ? '#161616' : '#0d0d0d',
+                                  borderRadius: '16px', border: '1px solid #222',
+                                  cursor: 'pointer', transition: 'all 0.1s'
+                                }}
+                              >
+                                {/* Left Side: Icon & Title */}
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                                  <span style={{ fontSize: '22px', filter: record ? 'none' : 'grayscale(100%)', opacity: record ? 1 : 0.4 }}>
+                                    {getIcon()}
+                                  </span>
+                                  <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                    <span style={{ color: record ? '#fff' : '#666', fontWeight: 900, fontSize: '12px', letterSpacing: '1px' }}>
+                                      {level.label}
+                                    </span>
+                                    {record && (
+                                      <span style={{ color: '#aaa', fontSize: '9px', fontWeight: 900, marginTop: '2px' }}>
+                                        BEST: {record.time.toFixed(1)}s
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+
+                                {/* Right Side: Star rating */}
+                                {record && <Stars n={record.stars || 0} />}
+                              </div>
+                            );
+                          })}
+
+                        </div>
+                      </div>
+
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {mainTab === 'REVIEW' && (() => {
+              // Everything you've ticked for daily practice — done or not.
+              const reviewList = [];
+              roadmap.forEach(unit => {
+                unit.levels.forEach(level => {
+                  if (!isReviewEligible(level)) return;
+                  const record = records[level.id];
+                  reviewList.push({ ...level, record, done: doneToday(record) });
+                });
+              });
+              const doneCount = reviewList.filter(l => l.done).length;
+              const allDone = reviewList.length > 0 && doneCount === reviewList.length;
+
+              if (reviewList.length === 0) {
+                return (
+                  <div style={{ width: '100%', maxWidth: '400px', textAlign: 'center', padding: '60px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
+                    <div style={{ fontSize: '50px' }}>🎯</div>
+                    <h2 style={{ color: '#38bdf8', fontSize: '20px', fontWeight: 900, margin: 0, letterSpacing: '1px' }}>
+                      BUILD YOUR DAILY LIST
+                    </h2>
+                    <p style={{ color: '#666', fontSize: '13px', lineHeight: 1.6, margin: 0 }}>
+                      Open any drill and tap the ⭐ REVIEW toggle to add it here. Then clear the list each day to build a streak.
+                    </p>
+                    <button
+                      onClick={() => setMainTab('ROADMAP')}
+                      style={{ marginTop: '10px', padding: '14px 24px', backgroundColor: '#111', border: '1px solid #222', borderRadius: '16px', color: '#fff', fontSize: '12px', fontWeight: 900, cursor: 'pointer' }}
+                    >
+                      VIEW ROADMAP
+                    </button>
+                  </div>
+                );
+              }
+
+              return (
+                <div style={{ width: '100%', maxWidth: '400px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+
+                  {/* HEADER SUMMARY */}
+                  <div style={{ padding: '10px 5px 10px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                      <h2 style={{ color: '#fbbf24', fontSize: '18px', fontWeight: 900, margin: 0, letterSpacing: '1px' }}>
+                        DAILY DRILLS ({doneCount}/{reviewList.length})
+                      </h2>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        {displayStreak() > 0 && (
+                          <span style={{ color: '#fbbf24', fontSize: '13px', fontWeight: 900 }}>
+                            🔥 {displayStreak()}
+                          </span>
+                        )}
+                        {(streak.best || 0) > 0 && (
+                          <span style={{ color: '#888', fontSize: '11px', fontWeight: 900 }}>
+                            BEST 🏆 {streak.best}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <p style={{ color: '#666', fontSize: '12px', margin: 0, lineHeight: 1.4 }}>
+                      Check off every drill each day to build your streak.{(streak.best || 0) > 0 ? ` Your record is ${streak.best} day${streak.best === 1 ? '' : 's'}.` : ''}
+                    </p>
+                  </div>
+
+                  {/* ALL DONE BANNER */}
+                  {allDone && (
+                    <div style={{ padding: '14px 16px', backgroundColor: '#10b98122', border: '1px solid #10b981', borderRadius: '16px', textAlign: 'center' }}>
+                      <span style={{ color: '#10b981', fontWeight: 900, fontSize: '13px', letterSpacing: '1px' }}>
+                        💯 ALL DONE — STREAK SAFE{displayStreak() > 0 ? ` · 🔥 ${displayStreak()}` : ''}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* DAILY CHECKLIST */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingBottom: '10px' }}>
+                    {reviewList.map((level) => {
+                      const getIcon = () => {
+                        if (level.type === 'THEORY_GAME') return '🎼'; if (level.type === 'EAR') return '👂';
+                        if (level.type === 'CALL_RESPONSE') return '🎧';
+                        if (level.type === 'CHORD_ID' || level.type === 'INVERSION_RECOGNITION') return '🔎';
+                        if (level.type === 'ROMAN_QUIZ') return '🏛️';
+                        if (level.type === 'QUIZ') return '❓';
+                        if (level.id.includes('scale') || level.id.includes('minor')) return '🪜';
+                        return '🎹';
+                      };
+                      const accent = level.done ? '#10b981' : '#fbbf24';
+
+                      return (
+                        <div
+                          key={`review-${level.id}`}
+                          onClick={() => startLevel(level.id, level)}
+                          style={{
+                            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                            padding: '14px 16px', backgroundColor: '#111',
+                            borderRadius: '16px', border: `1px solid ${accent}33`,
+                            borderLeft: `4px solid ${accent}`,
+                            cursor: 'pointer', transition: 'opacity 0.3s',
+                            opacity: level.done ? 0.6 : 1
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+                            <span style={{ fontSize: '22px' }}>{getIcon()}</span>
+                            <div style={{ display: 'flex', flexDirection: 'column' }}>
+                              <span style={{ color: '#fff', fontWeight: 900, fontSize: '12px', letterSpacing: '1px' }}>
+                                {level.label}
+                              </span>
+                              {level.record
+                                ? <Stars n={level.record.stars || 0} />
+                                : <span style={{ color: '#666', fontSize: '9px', fontWeight: 900, marginTop: '2px' }}>NOT YET ATTEMPTED</span>}
+                            </div>
+                          </div>
+
+                          {/* Satisfying daily checkbox */}
+                          <div style={{
+                            width: '26px', height: '26px', borderRadius: '50%', flexShrink: 0,
+                            border: level.done ? 'none' : '2px solid #444',
+                            backgroundColor: level.done ? '#10b981' : 'transparent',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            boxShadow: level.done ? '0 0 12px #10b98188' : 'none',
+                            animation: level.done ? 'pop 0.35s ease' : 'none'
+                          }}>
+                            {level.done && <span style={{ color: '#000', fontWeight: 900, fontSize: '14px' }}>✓</span>}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                </div>
+              );
+            })()}
+
+          </div>
+
+          {/* BOTTOM NAVIGATION BAR */}
+          <div className="nav-glass" style={{ position: 'fixed', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', maxWidth: '412px', height: '74px', display: 'flex', justifyContent: 'space-around', alignItems: 'center', zIndex: 900, paddingBottom: 'env(safe-area-inset-bottom)' }}>
+
+            <button onClick={() => setMainTab('ROADMAP')} style={{ flex: 1, background: 'none', border: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', cursor: 'pointer', opacity: mainTab === 'ROADMAP' ? 1 : 0.45 }}>
+              <span style={{ fontSize: '20px' }}>🗺️</span>
+              <span style={{ fontSize: '9px', fontWeight: 900, letterSpacing: '0.5px', color: mainTab === 'ROADMAP' ? '#38bdf8' : '#fff' }}>ROADMAP</span>
             </button>
-          );
-        })}
-      </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-        <button style={controlButtonStyle} onClick={() => { sampler.releaseAll(); setActiveNotes(new Set()); setOctave(v => Math.max(1, v - 1)); }}>–</button>
-        <button 
-          style={{ ...controlButtonStyle, flex: 1, fontSize: '0.8rem', letterSpacing: '2px', padding: '12px 40px' }}
-          onClick={() => { sampler.releaseAll(); setActiveNotes(new Set()); }}
-        >
-          RESET SUSTAIN
-        </button>
-        <button style={controlButtonStyle} onClick={() => { sampler.releaseAll(); setActiveNotes(new Set()); setOctave(v => Math.min(6, v + 1)); }}>+</button>
-      </div>
+            <button onClick={() => setShowSandbox(true)} style={{ flex: 1, background: 'none', border: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
+              <span className="nav-fab">🎹</span>
+              <span style={{ fontSize: '9px', fontWeight: 900, letterSpacing: '0.5px', color: '#fff' }}>SANDBOX</span>
+            </button>
 
-      <p style={{ marginTop: '30px', fontWeight: 900, opacity: 0.3, fontSize: '0.7rem', letterSpacing: '4px' }}>
-        OCTAVE {octave} // GRAND PIANO
-      </p>
+            <button onClick={() => setMainTab('REVIEW')} style={{ flex: 1, background: 'none', border: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', cursor: 'pointer', opacity: mainTab === 'REVIEW' ? 1 : 0.45 }}>
+              <span style={{ fontSize: '20px' }}>🔥</span>
+              <span style={{ fontSize: '9px', fontWeight: 900, letterSpacing: '0.5px', color: mainTab === 'REVIEW' ? '#fbbf24' : '#fff' }}>REVIEW</span>
+            </button>
+
+          </div>
+
+        </div>
+      )}
     </div>
   );
 }
-
-export default App;
