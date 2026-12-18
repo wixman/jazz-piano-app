@@ -94,7 +94,7 @@ function TranspositionGame({ onBack }) {
           const solved = i < step;
           const current = i === step;
           return (
-            <div key={i} style={{ padding: '10px 14px', borderRadius: '10px', minWidth: '70px', textAlign: 'center',
+            <div key={i} style={{ padding: '10px 14px', borderRadius: '14px', minWidth: '70px', boxShadow: current ? '0 0 16px rgba(56,189,248,0.35)' : 'none', textAlign: 'center',
               backgroundColor: current ? '#1f2937' : '#151515', border: '2px solid ' + (current ? coolBlue : '#222'),
               color: solved ? '#10b981' : '#fff', fontWeight: 900, fontSize: '18px' }}>
               <div style={{ fontSize: '11px', color: '#888' }}>{c.roman}</div>
@@ -111,7 +111,7 @@ function TranspositionGame({ onBack }) {
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px', maxWidth: '360px' }}>
             {NAMES.map((n, pc) => (
-              <button key={n} onClick={() => guess(pc)} style={{ padding: '16px 0', borderRadius: '10px', border: 'none', fontWeight: 900, fontSize: '18px', cursor: 'pointer',
+              <button key={n} onClick={() => guess(pc)} style={{ padding: '16px 0', borderRadius: '14px', border: 'none', boxShadow: '0 5px 0 #111', fontWeight: 900, fontSize: '18px', cursor: 'pointer',
                 backgroundColor: wrongPc === pc ? '#ef4444' : '#333', color: '#fff' }}>{n}</button>
             ))}
           </div>
@@ -168,7 +168,7 @@ function SubstitutionDrill({ onBack }) {
           const isAnswer = answered && opt === q.answer;
           const isWrongPick = answered && opt === picked && opt !== q.answer;
           return (
-            <button key={opt} onClick={() => choose(opt)} style={{ padding: '18px 0', borderRadius: '10px', border: 'none', fontWeight: 900, fontSize: '18px', cursor: answered ? 'default' : 'pointer',
+            <button key={opt} onClick={() => choose(opt)} style={{ padding: '18px 0', borderRadius: '14px', border: 'none', boxShadow: answered ? 'none' : '0 5px 0 #111', fontWeight: 900, fontSize: '18px', cursor: answered ? 'default' : 'pointer', transform: answered ? 'translateY(2px)' : 'none', transition: 'all 0.15s',
               backgroundColor: isAnswer ? '#10b981' : isWrongPick ? '#ef4444' : '#333', color: '#fff' }}>{opt}</button>
           );
         })}
