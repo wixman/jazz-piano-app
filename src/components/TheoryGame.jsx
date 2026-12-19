@@ -192,12 +192,12 @@ function TranspositionGame({ level, onBack, onWin, onRestart, bestRecord, inRevi
   );
 }
 
-function ConceptPanel({ concept, onPlay, isLoaded, onBack }) {
+function ConceptPanel({ concept, onPlay, isLoaded, loadError, onBack }) {
   return (
     <div style={{ maxWidth: '460px' }}>
       <div style={{ color: coolBlue, fontWeight: 900, letterSpacing: '2px', fontSize: '12px', textTransform: 'uppercase', marginBottom: '8px' }}>{concept.title}</div>
       <div style={{ color: '#ddd', fontSize: '16px', lineHeight: 1.5, marginBottom: '18px' }}>{concept.blurb}</div>
-      <div style={{ color: '#888', fontSize: '12px', marginBottom: '8px' }}>{isLoaded ? 'Tap to listen' : 'Loading piano…'}</div>
+      <div style={{ color: loadError ? '#ef4444' : '#888', fontSize: '12px', marginBottom: '8px' }}>{loadError ? "Piano sounds couldn't load. Check your internet connection and reopen the game." : isLoaded ? 'Tap to listen' : 'Loading piano…'}</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '22px' }}>
         {concept.examples.map(ex => (
           <button key={ex.label} onClick={() => onPlay(ex.chords)} disabled={!isLoaded}
@@ -212,7 +212,7 @@ function ConceptPanel({ concept, onPlay, isLoaded, onBack }) {
 }
 
 function SubstitutionDrill({ level, onBack, onWin, onRestart, bestRecord, inReview, onToggleReview }) {
-  const { sampler, isLoaded } = usePianoAudio();
+  const { sampler, isLoaded, loadError } = usePianoAudio();
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState(null);
   const [score, setScore] = useState(0);
@@ -255,7 +255,7 @@ function SubstitutionDrill({ level, onBack, onWin, onRestart, bestRecord, inRevi
       <div style={{ color: '#888', fontSize: '13px', margin: '6px 0 14px' }}>Score {score}</div>
 
       {learning ? (
-        <ConceptPanel concept={q.concept} onPlay={playExample} isLoaded={isLoaded} onBack={() => setLearning(false)} />
+        <ConceptPanel concept={q.concept} onPlay={playExample} isLoaded={isLoaded} loadError={loadError} onBack={() => setLearning(false)} />
       ) : (
         <>
           <div style={{ fontSize: '20px', fontWeight: 900, marginBottom: '12px', lineHeight: 1.3 }}>{q.q}</div>

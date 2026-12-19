@@ -160,6 +160,7 @@ await test('substitution: learn panel shows the blurb and pauses the timer', asy
   await clickButton('LEARN THIS CONCEPT');
   await waitForBody('Tritone substitution');
   await waitForBody('▶ G7 → Cmaj7');
+  await waitForBody('Tap to listen');
   const a = await timerReadings();
   await new Promise(r => setTimeout(r, 1500));
   const b = await timerReadings();

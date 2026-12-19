@@ -3,8 +3,10 @@ import * as Tone from 'tone';
 
 export function usePianoAudio() {
   const [isLoaded, setIsLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
-  // Built once per mount. Sampler -> reverb -> limiter -> output.
+  // Built once per mount. The sampler goes straight to the speakers (the path that always worked)
+  // and also through the reverb -> limiter -> output for the wet sound.
   const [chain] = useState(() => {
     const limiter = new Tone.Limiter(-2).toDestination();
     const reverb = new Tone.Reverb({ decay: 2.5, wet: 0.2 }).connect(limiter);
@@ -19,8 +21,10 @@ export function usePianoAudio() {
       release: 1,
       volume: -12,
       baseUrl: "https://tonejs.github.io/audio/salamander/",
-      onload: () => setIsLoaded(true)
-    }).connect(reverb);
+      onload: () => setIsLoaded(true),
+      onerror: () => setLoadError(true)
+    }).toDestination();
+    sampler.connect(reverb);
     return { sampler, reverb, limiter };
   });
 
@@ -33,5 +37,5 @@ export function usePianoAudio() {
     };
   }, [chain]);
 
-  return { sampler: chain.sampler, isLoaded };
+  return { sampler: chain.sampler, isLoaded, loadError };
 }
