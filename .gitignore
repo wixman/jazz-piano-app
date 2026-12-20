@@ -25,4 +25,4 @@ dist-ssr
 
 
 # Local environment variables
-.env
+.envdist-test

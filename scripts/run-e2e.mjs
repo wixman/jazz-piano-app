@@ -15,10 +15,11 @@ const env = {
   BASE_URL: `http://localhost:${PORT}/`,
 };
 
-const build = spawnSync('npm run build', { shell: true, env, stdio: 'inherit' });
+// Build into dist-test so the placeholder-key build never touches dist (the real deploy folder).
+const build = spawnSync('npx vite build --outDir dist-test', { shell: true, env, stdio: 'inherit' });
 if (build.status !== 0) process.exit(build.status ?? 1);
 
-const server = spawn(`npx vite preview --port ${PORT} --strictPort`, { shell: true, env, stdio: 'ignore' });
+const server = spawn(`npx vite preview --outDir dist-test --port ${PORT} --strictPort`, { shell: true, env, stdio: 'ignore' });
 const stop = () => { try { server.kill(); } catch {} };
 process.on('exit', stop);
 
