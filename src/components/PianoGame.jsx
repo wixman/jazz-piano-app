@@ -316,7 +316,7 @@ export default function PianoGame({ level, onBack, onWin, onRestart, bestRecord,
   if (levelComplete) {
     const isNewRecord = !bestRecord || time < bestRecord;
     return (
-      <div style={{ position: 'fixed', top: 0, left: 0, height: '100%', width: '100%', backgroundColor: '#0d0d0d', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', zIndex: 1000, overflow: 'hidden' }}>
+      <div style={{ position: 'fixed', top: 0, left: 0, height: '100%', width: '100%', background: 'radial-gradient(120% 60% at 50% -10%, rgba(124,58,237,0.22) 0%, rgba(56,189,248,0.08) 34%, #07070c 66%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', zIndex: 1000, overflow: 'hidden' }}>
         {isNewRecord && (
           <div style={{ position: 'absolute', width: '100%', height: '100%', pointerEvents: 'none', zIndex: 1001 }}>
             <div className="firework-particle" style={{ left: '20%', animationDelay: '0s' }} />
@@ -334,7 +334,7 @@ export default function PianoGame({ level, onBack, onWin, onRestart, bestRecord,
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%', backgroundColor: '#0d0d0d', padding: '20px 0' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%', background: 'radial-gradient(120% 60% at 50% -10%, rgba(124,58,237,0.22) 0%, rgba(56,189,248,0.08) 34%, #07070c 66%)', padding: '20px 0' }}>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', width: '100%', padding: '10px 20px', alignItems: 'center' }}>
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
           <button onClick={onBack} style={{ background: 'none', border: '2.5px solid '+coolBlue, color: coolBlue, padding: '6px 15px', borderRadius: '4px', fontWeight: 900, fontSize: '10px', textTransform: 'uppercase' }}>QUIT</button>

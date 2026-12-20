@@ -155,7 +155,7 @@ export default function EarTrainingGame({ level, onBack, onWin, onRestart, bestR
 
 const styles = {
   container: { height: '100dvh', display: 'flex', flexDirection: 'column', padding: '15px', transition: 'background-color 0.2s' },
-  center: { height: '100dvh', backgroundColor: '#0d0d0d', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#fff', textAlign: 'center' },
+  center: { height: '100dvh', background: 'radial-gradient(120% 60% at 50% -10%, rgba(124,58,237,0.22) 0%, rgba(56,189,248,0.08) 34%, #07070c 66%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#fff', textAlign: 'center' },
   header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' },
   quitBtn: { background: 'none', border: '2.5px solid #38bdf8', color: '#38bdf8', padding: '5px 12px', borderRadius: '4px', fontWeight: 900, fontSize: '11px', cursor: 'pointer' },
   timer: { color: '#38bdf8', fontWeight: 900, fontSize: '26px', fontVariantNumeric: 'tabular-nums' },

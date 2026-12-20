@@ -194,6 +194,6 @@ const styles = {
   grid4: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '5px' },
   btn: { padding: '14px 0', border: 'none', borderRadius: '8px', fontWeight: 900, fontSize: '12px', cursor: 'pointer' },
   submitBtn: { padding: '20px', borderRadius: '16px', border: 'none', color: '#fff', fontWeight: 900, fontSize: '18px', marginTop: '5px', cursor: 'pointer', transition: 'all 0.1s' },
-  endScreen: { height: '100dvh', backgroundColor: '#0d0d0d', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#fff' },
+  endScreen: { height: '100dvh', background: 'radial-gradient(120% 60% at 50% -10%, rgba(124,58,237,0.22) 0%, rgba(56,189,248,0.08) 34%, #07070c 66%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#fff' },
   confirmBtn: { padding: '15px 40px', backgroundColor: '#fbbf24', border: 'none', borderRadius: '12px', fontWeight: 900, color: '#000', marginTop: '20px', cursor: 'pointer' }
 };

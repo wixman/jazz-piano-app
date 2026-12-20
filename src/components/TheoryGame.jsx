@@ -32,7 +32,7 @@ const PROGRESSIONS = [
 
 const GREEN_BG = '#064e3b';
 const RED_BG = '#450a0a';
-const BASE_BG = '#0d0d0d';
+const BASE_BG = 'radial-gradient(120% 60% at 50% -10%, rgba(124,58,237,0.22) 0%, rgba(56,189,248,0.08) 34%, #07070c 66%)';
 const SHAKE_CSS = `
   @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
   .shake-anim { animation: shake 0.2s ease-in-out 0s 2; }
@@ -89,7 +89,7 @@ function GameFrame({ flash, shake, time, onBack, onRestart, inReview, onToggleRe
   }, []);
   const bg = flash === 'correct' ? GREEN_BG : flash === 'wrong' ? RED_BG : BASE_BG;
   return (
-    <div style={{ height: '100dvh', backgroundColor: bg, display: 'flex', flexDirection: 'column', padding: '20px', color: '#fff', overflowY: 'auto', transition: 'background-color 0.2s ease' }}>
+    <div style={{ height: '100dvh', background: bg, display: 'flex', flexDirection: 'column', padding: '20px', color: '#fff', overflowY: 'auto', transition: 'background 0.2s ease' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
           <button onClick={onBack} style={{ background: 'none', border: '2.5px solid ' + coolBlue, color: coolBlue, padding: '6px 15px', borderRadius: '4px', fontWeight: 900, fontSize: '12px', cursor: 'pointer' }}>QUIT</button>
