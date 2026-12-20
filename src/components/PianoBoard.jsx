@@ -5,7 +5,7 @@ import React from 'react';
 export default function PianoBoard({ keys, pressed = [], successKeys = [], wrongKey = null, onKey, disabled = false }) {
   // Grey half-keys (ghost) count as half a white key, like the piano games.
   const whiteEquivalents = keys.reduce((n, k) => n + (k.ghost ? 0.5 : k.isBlack ? 0 : 1), 0) || 1;
-  const whiteWidth = Math.min(Math.floor(360 / whiteEquivalents), 51);
+  const whiteWidth = Math.min(Math.floor(390 / whiteEquivalents), 51);
   const blackWidth = whiteWidth * 0.65;
   const whiteHeight = whiteWidth * 5.5;
   const blackHeight = whiteHeight * 0.57;

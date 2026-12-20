@@ -470,7 +470,8 @@ function ShellDrill({ level, onBack, onWin, onRestart, bestRecord, inReview, onT
       <div data-testid="pair" style={{ color: '#fbbf24', fontSize: '40px', fontWeight: 900, lineHeight: 1 }}>{round.pair}</div>
       <div style={{ color: '#ccc', fontSize: '14px', marginTop: '8px' }}>Play the two notes of this pair on the keyboard.</div>
 
-      <div style={{ width: '100%', maxWidth: '380px', marginTop: '16px' }}>
+      {/* Edge-to-edge like the piano games: cancel the frame's 20px padding. */}
+      <div style={{ width: 'calc(100% + 40px)', margin: '16px -20px 0' }}>
         <PianoBoard keys={round.keys} pressed={picked} successKeys={solved ? picked : []} wrongKey={wrongKey}
           onKey={press} disabled={solved} />
       </div>
