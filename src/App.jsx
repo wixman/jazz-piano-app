@@ -65,6 +65,8 @@ const buildDaily = (taggedIds, previous) => {
   const keep = previous && previous.day === today ? previous.ids.filter(id => taggedIds.includes(id)) : [];
   const room = Math.max(0, Math.min(DAILY_SIZE, taggedIds.length) - keep.length);
   const extras = shuffleList(taggedIds.filter(id => !keep.includes(id))).slice(0, room);
+  // A fresh day is shuffled as a whole; on a top-up, today's order is kept and new picks follow.
+  if (keep.length === 0) return { day: today, ids: shuffleList(extras) };
   return { day: today, ids: [...keep, ...extras] };
 };
 const saveDaily = (daily) => localStorage.setItem(DAILY_KEY, JSON.stringify(daily));
@@ -692,14 +694,16 @@ export default function App() {
 
             {mainTab === 'REVIEW' && (() => {
               // Everything you've ticked for daily practice — done or not.
-              const reviewList = [];
-              roadmap.forEach(unit => {
-                unit.levels.forEach(level => {
-                  if (!isReviewEligible(level) || !daily.ids.includes(level.id)) return;
+              // In the order the day's list was shuffled into (see buildDaily).
+              const allLevels = new Map();
+              roadmap.forEach(unit => unit.levels.forEach(level => allLevels.set(level.id, level)));
+              const reviewList = daily.ids
+                .map(id => allLevels.get(id))
+                .filter(level => level && isReviewEligible(level))
+                .map(level => {
                   const record = records[level.id];
-                  reviewList.push({ ...level, record, done: doneToday(record) });
+                  return { ...level, record, done: doneToday(record) };
                 });
-              });
               const doneCount = reviewList.filter(l => l.done).length;
               const allDone = reviewList.length > 0 && doneCount === reviewList.length;
 
