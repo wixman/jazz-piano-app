@@ -74,7 +74,7 @@ const timerReadings = () => page.evaluate(() =>
 // Root of the key shown in the transposition game, e.g. "Eb major" -> 3.
 async function currentKeyRoot() {
   const key = await page.evaluate(() => {
-    const el = [...document.querySelectorAll('div')].find(d => /^[A-G]b?#?\s(major|minor)$/.test(d.textContent.trim()));
+    const el = [...document.querySelectorAll('div, h2')].find(d => /^[A-G]b?#?\s(major|minor)$/.test(d.textContent.trim()));
     return el ? el.textContent.trim() : null;
   });
   assert.ok(key, 'key name should be on screen');
