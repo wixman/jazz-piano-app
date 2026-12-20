@@ -224,18 +224,21 @@ async function readShellRound() {
     return { chord, pair };
   });
 }
-// The notes to play for a chord and pair, as pitch classes and MIDI notes in the keyboard range (C3-C5).
+// The two notes to play, found on the board the game is showing: the lower note is the
+// pair's first pitch class, and the upper note is the interval above it.
 const PC = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
 const QUAL = { m7: { 3: 3, 7: 10 }, '7': { 3: 4, 7: 10 }, maj7: { 3: 4, 7: 11 } };
-function expectedNotes({ chord, pair }) {
-  const rootName = chord.match(/^[A-G](b|#)?/)[0];
-  const quality = chord.slice(rootName.length);
+async function boardNotes(round) {
+  const midis = await page.$$eval('[data-midi]', els => els.map(e => Number(e.getAttribute('data-midi'))));
+  const rootName = round.chord.match(/^[A-G](b|#)?/)[0];
+  const quality = round.chord.slice(rootName.length);
   const root = PC[rootName];
   const deg = { 3: QUAL[quality][3], 5: 7, 7: QUAL[quality][7], 9: 2 };
-  const [x, y] = pair.split('-');
+  const [x, y] = round.pair.split('-');
   const first = (root + deg[x]) % 12;
   const second = (root + deg[y]) % 12;
-  const lo = 48 + ((first - 48 % 12 + 12) % 12);
+  const lo = Math.min(...midis.filter(m => m % 12 === first));
+  assert.ok(Number.isFinite(lo), 'the board should show the lower note of the pair');
   return [lo, lo + ((second - first + 12) % 12)];
 }
 
@@ -245,7 +248,7 @@ await test('shell voicings: a full set of random pairs on the keyboard saves a r
   for (let i = 0; i < 10; i++) {
     const round = await readShellRound();
     assert.ok(round.chord && round.pair, `a chord and pair should be on screen, got ${JSON.stringify(round)}`);
-    const [lo, hi] = expectedNotes(round);
+    const [lo, hi] = await boardNotes(round);
     await page.click(`[data-midi="${lo}"]`);
     await page.click(`[data-midi="${hi}"]`);
     await waitForBody(`Shell voicings · m7 · ${i + 2}/10`).catch(async () => {
@@ -263,7 +266,7 @@ await test('shell voicings: a wrong pair is flagged and adds 3s, then the right 
   await openHarmonyGame('SHELL VOICINGS · 7');
   await waitForBody('Shell voicings · 7 · 1/10');
   const round = await readShellRound();
-  const [lo, hi] = expectedNotes(round);
+  const [lo, hi] = await boardNotes(round);
   await page.click(`[data-midi="${lo}"]`);
   await page.click(`[data-midi="${lo + 1}"]`);
   await waitForBody('Not that one');

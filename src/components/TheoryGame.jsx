@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import * as Tone from 'tone';
 import { computeStars } from '../utils/helpers';
 import ReviewToggle from './ReviewToggle';
+import PianoBoard from './PianoBoard';
 import { usePianoAudio } from '../hooks/usePianoAudio';
 
 const NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -100,10 +101,7 @@ const makeRounds = n => Array.from({ length: n }, () => {
 });
 
 // ---------- Shell voicings (pairs) ----------
-// The four pairs: 3-7 and 7-3 (left hand), 9-5 and 5-9 (right hand).
 const SHELL_PAIRS = ['3-7', '7-3', '9-5', '5-9'];
-const KEY_LOW = 48; // C3
-const KEY_HIGH = 72; // C5
 const BLACK_KEYS = [1, 3, 6, 8, 10];
 const displayName = m => NAMES[m % 12] + (Math.floor(m / 12) - 1);
 const audioName = m => SHARP_NAMES[m % 12] + (Math.floor(m / 12) - 1);
@@ -113,6 +111,18 @@ function pairPitchClasses(root, q, pair) {
   const deg = { '3': Q.third, '5': 7, '7': Q.seventh, '9': 2 };
   const [x, y] = pair.split('-');
   return { first: (root + deg[x]) % 12, second: (root + deg[y]) % 12 };
+}
+// Keyboard for one round: starts a few keys below the expected lower note (a random
+// offset each round so the board isn't memorised), and always shows at least 18 keys like
+// the other piano games, widening if the pair needs more.
+function buildBoard(lo, hi, offset) {
+  let start = lo - offset;
+  while (BLACK_KEYS.includes(start % 12)) start--;
+  let end = Math.max(hi + 2, start + 17);
+  while (BLACK_KEYS.includes(end % 12)) end++;
+  const keys = [];
+  for (let m = start; m <= end; m++) keys.push({ note: audioName(m), midi: m, isBlack: BLACK_KEYS.includes(m % 12) });
+  return keys;
 }
 function makeShellRounds(quality, n) {
   const qualities = ['m7', '7', 'maj7'];
@@ -124,7 +134,13 @@ function makeShellRounds(quality, n) {
     const q = quality === 'mixed' ? qualities[Math.floor(Math.random() * qualities.length)] : quality;
     const pair = SHELL_PAIRS[Math.floor(Math.random() * SHELL_PAIRS.length)];
     const { first, second } = pairPitchClasses(root, q, pair);
-    return { root, q, pair, first, interval: (second - first + 12) % 12, chordName: NAMES[root] + SHELL_QUALITIES[q].symbol };
+    const interval = (second - first + 12) % 12;
+    // Left-hand pairs sit around C3, right-hand pairs around C4.
+    const base = pair.startsWith('3') || pair.startsWith('7') ? 48 : 55;
+    const lo = base + ((first - base % 12 + 12) % 12);
+    const hi = lo + interval;
+    const offset = 2 + Math.floor(Math.random() * 4);
+    return { root, q, pair, first, interval, lo, hi, chordName: NAMES[root] + SHELL_QUALITIES[q].symbol, keys: buildBoard(lo, hi, offset) };
   });
 }
 
@@ -384,6 +400,7 @@ function ShellDrill({ level, onBack, onWin, onRestart, bestRecord, inReview, onT
   const [picked, setPicked] = useState([]);
   const [solved, setSolved] = useState(false);
   const [wrong, setWrong] = useState(false);
+  const [wrongKey, setWrongKey] = useState(null);
   const [roundMissed, setRoundMissed] = useState(false);
   const [perfect, setPerfect] = useState(0);
   const [mistakes, setMistakes] = useState(0);
@@ -394,8 +411,6 @@ function ShellDrill({ level, onBack, onWin, onRestart, bestRecord, inReview, onT
   const round = rounds[r];
   const qualityLabel = level.shellQuality === 'mixed' ? 'mixed' : SHELL_QUALITIES[level.shellQuality].symbol;
   const progress = (r + (solved ? 1 : 0)) / rounds.length;
-  const whites = [];
-  for (let m = KEY_LOW; m <= KEY_HIGH; m++) if (!BLACK_KEYS.includes(m % 12)) whites.push(m);
 
   const advance = () => {
     if (r + 1 < rounds.length) {
@@ -409,11 +424,11 @@ function ShellDrill({ level, onBack, onWin, onRestart, bestRecord, inReview, onT
     }
   };
 
-  const press = m => {
+  const press = midi => {
     if (solved || complete) return;
     Tone.start();
-    sampler.triggerAttackRelease(audioName(m), '8n');
-    const next = [...picked, m];
+    sampler.triggerAttackRelease(audioName(midi), '8n');
+    const next = [...picked, midi];
     if (next.length < 2) { setPicked(next); return; }
     const lo = Math.min(...next);
     const hi = Math.max(...next);
@@ -431,6 +446,8 @@ function ShellDrill({ level, onBack, onWin, onRestart, bestRecord, inReview, onT
     } else {
       flashWith('wrong');
       setWrong(true);
+      setWrongKey(midi);
+      setTimeout(() => setWrongKey(null), 400);
       setRoundMissed(true);
       setMistakes(x => x + 1);
       setTime(t => t + 3);
@@ -443,13 +460,6 @@ function ShellDrill({ level, onBack, onWin, onRestart, bestRecord, inReview, onT
       stars={computeStars(time, mistakes, rounds.length * 2, 4)} onConfirm={s => onWin(level.id, time, s)} />;
   }
 
-  const lo = solved ? picked[0] : null;
-  const hi = solved ? picked[1] : null;
-  const pressedHighlight = m => {
-    if (solved) return m === lo || m === hi ? '#10b981' : null;
-    return picked.includes(m) ? '#fbbf24' : null;
-  };
-
   return (
     <GameFrame flash={flash} shake={flash === 'wrong'} time={time} onBack={onBack} onRestart={onRestart}
       inReview={inReview} onToggleReview={onToggleReview} progress={progress}
@@ -459,25 +469,13 @@ function ShellDrill({ level, onBack, onWin, onRestart, bestRecord, inReview, onT
       <div data-testid="pair" style={{ color: '#fbbf24', fontSize: '40px', fontWeight: 900, lineHeight: 1 }}>{round.pair}</div>
       <div style={{ color: '#ccc', fontSize: '14px', marginTop: '8px' }}>Play the two notes of this pair on the keyboard.</div>
 
-      <div style={{ position: 'relative', display: 'flex', width: '100%', maxWidth: '400px', height: '150px', marginTop: '18px' }}>
-        {whites.map(m => (
-          <div key={m} data-midi={m} onClick={() => press(m)} style={{ flex: 1, boxSizing: 'border-box', border: '1px solid #555', borderRadius: '0 0 6px 6px',
-            backgroundColor: pressedHighlight(m) || '#f5f5f5', cursor: 'pointer' }} />
-        ))}
-        {Array.from({ length: KEY_HIGH - KEY_LOW + 1 }, (_, k) => KEY_LOW + k)
-          .filter(m => BLACK_KEYS.includes(m % 12))
-          .map(m => {
-            const leftWhite = whites.indexOf(m - 1);
-            const left = `calc(${((leftWhite + 1) * 100) / whites.length}% - 8px)`;
-            return (
-              <div key={m} data-midi={m} onClick={() => press(m)} style={{ position: 'absolute', top: 0, left, width: '16px', height: '62%', zIndex: 1,
-                borderRadius: '0 0 4px 4px', backgroundColor: pressedHighlight(m) || '#111', cursor: 'pointer', boxSizing: 'border-box' }} />
-            );
-          })}
+      <div style={{ width: '100%', maxWidth: '420px', marginTop: '16px', overflowX: 'auto' }}>
+        <PianoBoard keys={round.keys} pressed={picked} successKeys={solved ? picked : []} wrongKey={wrongKey}
+          onKey={press} disabled={solved} />
       </div>
 
       <div style={{ minHeight: '40px', marginTop: '14px', fontSize: '16px', fontWeight: 900 }}>
-        {solved && <span style={{ color: '#10b981' }}>{displayName(lo)} · {displayName(hi)}</span>}
+        {solved && <span style={{ color: '#10b981' }}>{displayName(picked[0])} · {displayName(picked[1])}</span>}
         {!solved && wrong && <span style={{ color: '#ef4444' }}>Not that one. (+3s)</span>}
       </div>
       {loadError && <div style={{ color: '#ef4444', marginTop: '8px', fontSize: '13px' }}>Piano sounds couldn't load. Check your internet connection and reopen the game.</div>}
