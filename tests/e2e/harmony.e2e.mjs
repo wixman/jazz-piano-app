@@ -120,12 +120,13 @@ async function setup() {
 
 await setup();
 
-await test('menu shows the Harmony Games unit with both games', async () => {
+await test('menu shows the Harmony Games unit with every game', async () => {
   await page.goto(BASE_URL, { waitUntil: 'networkidle0' });
   await goToRoadmap();
   await clickText('HARMONY GAMES');
   await waitForBody('TRANSPOSE THE PROGRESSION');
   await waitForBody('SUBSTITUTION DRILL');
+  await waitForBody('ALTERED & COLOUR TONES');
 });
 
 await test('transposition: a full set can be answered correctly and saves a record', async () => {
@@ -200,6 +201,16 @@ await test('substitution: learn panel shows a concept, plays examples and pauses
   assert.deepEqual(b, a, 'timer should not advance while the learn panel is open');
   await clickButton('BACK TO QUESTION');
   await waitForBody('question 1/6');
+});
+
+await test('altered & colour tones: the drill opens with its own questions and concept audio', async () => {
+  await openHarmonyGame('ALTERED & COLOUR TONES');
+  await waitForBody('Colour tones · question 1/5');
+  await clickButton('LEARN THIS CONCEPT');
+  await waitForBody('Listen: the voices');
+  assert.ok(/▶ .+→/.test(await bodyText()), 'colour-tone example buttons should be shown');
+  await clickButton('BACK TO QUESTION');
+  await waitForBody('Colour tones · question 1/5');
 });
 
 await test('substitution: correct answers finish the drill and save a record', async () => {

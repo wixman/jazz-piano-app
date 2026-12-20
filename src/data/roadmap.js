@@ -7,6 +7,7 @@ export const roadmap = [
     levels: [
       { id: 'game-transpose', type: 'THEORY_GAME', gameKind: 'TRANSPOSE', label: 'TRANSPOSE THE PROGRESSION', color: COLORS.GOLD.bg, shadowColor: COLORS.GOLD.shadow },
       { id: 'game-substitution', type: 'THEORY_GAME', gameKind: 'SUBSTITUTION', label: 'SUBSTITUTION DRILL', color: COLORS.PURPLE.bg, shadowColor: COLORS.PURPLE.shadow },
+      { id: 'game-colour', type: 'THEORY_GAME', gameKind: 'COLOUR', label: 'ALTERED & COLOUR TONES', color: COLORS.CORAL.bg, shadowColor: COLORS.CORAL.shadow },
       { id: 'shell-m7', type: 'PIANO', isShellDrill: true, shellQuality: 'm7', label: 'SHELL VOICINGS · m7', color: COLORS.MINT.bg, shadowColor: COLORS.MINT.shadow },
       { id: 'shell-7', type: 'PIANO', isShellDrill: true, shellQuality: '7', label: 'SHELL VOICINGS · 7', color: COLORS.GOLD.bg, shadowColor: COLORS.GOLD.shadow },
       { id: 'shell-maj7', type: 'PIANO', isShellDrill: true, shellQuality: 'maj7', label: 'SHELL VOICINGS · maj7', color: COLORS.COOL_BLUE.bg, shadowColor: COLORS.COOL_BLUE.shadow },

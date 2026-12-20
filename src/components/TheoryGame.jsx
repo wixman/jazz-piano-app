@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { SUBSTITUTIONS } from '../data/substitutions';
+import { COLOUR_TONES } from '../data/colourTones';
 import { voiceLead, describeStep, noteName } from '../logic/voiceLeading';
 import * as Tone from 'tone';
 import { computeStars } from '../utils/helpers';
@@ -251,9 +252,10 @@ function ConceptPanel({ concept, onPlay, isLoaded, loadError, onBack }) {
   );
 }
 
-function SubstitutionDrill({ level, onBack, onWin, onRestart, bestRecord, inReview, onToggleReview }) {
+// The drill is shared: substitutions by default, or another question bank (e.g. colour tones).
+function SubstitutionDrill({ level, onBack, onWin, onRestart, bestRecord, inReview, onToggleReview, questionBank = SUBSTITUTIONS, drillName = 'Substitution drill', drillLabel = 'SUBSTITUTION' }) {
   const { sampler, isLoaded, loadError } = usePianoAudio();
-  const [questions] = useState(() => shuffle(SUBSTITUTIONS).map(q => ({ ...q, options: shuffle(q.options) })));
+  const [questions] = useState(() => shuffle(questionBank).map(q => ({ ...q, options: shuffle(q.options) })));
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState(null);
   const [score, setScore] = useState(0);
@@ -287,14 +289,14 @@ function SubstitutionDrill({ level, onBack, onWin, onRestart, bestRecord, inRevi
   };
 
   if (complete) {
-    return <FinishScreen time={time} bestRecord={bestRecord} label="SUBSTITUTION"
+    return <FinishScreen time={time} bestRecord={bestRecord} label={drillLabel}
       stars={computeStars(time, mistakes, questions.length, 6)} onConfirm={s => onWin(level.id, time, s)} />;
   }
 
   return (
     <GameFrame flash={flash} shake={flash === 'wrong'} time={time} onBack={onBack} onRestart={onRestart}
       inReview={inReview} onToggleReview={onToggleReview} progress={(i + (answered ? 1 : 0)) / questions.length}
-      hint={`Substitution drill · question ${i + 1}/${questions.length}`}>
+      hint={`${drillName} · question ${i + 1}/${questions.length}`}>
       <div style={{ color: '#888', fontSize: '13px', marginTop: '6px', marginBottom: '10px' }}>Score {score}</div>
 
       {learning ? (
@@ -327,5 +329,6 @@ function SubstitutionDrill({ level, onBack, onWin, onRestart, bestRecord, inRevi
 // Harmony games: transposition and substitution. Shell voicings use the piano game.
 export default function TheoryGame(props) {
   if (props.level?.gameKind === 'SUBSTITUTION') return <SubstitutionDrill {...props} />;
+  if (props.level?.gameKind === 'COLOUR') return <SubstitutionDrill {...props} questionBank={COLOUR_TONES} drillName="Colour tones" drillLabel="COLOUR" />;
   return <TranspositionGame {...props} />;
 }
