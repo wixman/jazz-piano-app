@@ -81,7 +81,8 @@ export default function RecordsScreen({ records, onClose }) {
 }
 
 const styles = {
-  overlay: { position: 'fixed', inset: 0, width: '100vw', height: '100dvh', background: 'radial-gradient(120% 60% at 50% -10%, rgba(124,58,237,0.22) 0%, rgba(56,189,248,0.08) 34%, #07070c 66%)', zIndex: 9998, display: 'flex', flexDirection: 'column' },
+  // Solid base colour under the gradient: the gradient is see-through at the top, which let the app show through.
+  overlay: { position: 'fixed', inset: 0, width: '100vw', height: '100dvh', backgroundColor: '#07070c', background: 'radial-gradient(120% 60% at 50% -10%, rgba(124,58,237,0.22) 0%, rgba(56,189,248,0.08) 34%, #07070c 66%)', zIndex: 9998, display: 'flex', flexDirection: 'column' },
   header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', borderBottom: '1px solid #1a1a1a' },
   iconBtn: { background: 'none', border: '2px solid #444', color: '#ccc', width: '34px', height: '34px', borderRadius: '8px', fontWeight: 900, cursor: 'pointer', fontSize: '14px' },
   sortRow: { display: 'flex', gap: '8px', padding: '12px 16px' },

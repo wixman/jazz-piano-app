@@ -53,6 +53,22 @@ const shuffleList = (items) => {
   return a;
 };
 
+// DAILY LIST: each day the review tab shows DAILY_SIZE drills picked at random from the
+// ones you've ticked. The picks stay the same for the rest of the day.
+const DAILY_SIZE = 25;
+const DAILY_KEY = 'jazz_bastard_daily';
+const taggedIdsFrom = (prefs) => Object.keys(prefs).filter(id => prefs[id] === true);
+const todayKey = () => new Date().toDateString();
+const buildDaily = (taggedIds, previous) => {
+  const today = todayKey();
+  // Keep today's picks that are still ticked; top up at random if there is room.
+  const keep = previous && previous.day === today ? previous.ids.filter(id => taggedIds.includes(id)) : [];
+  const room = Math.max(0, Math.min(DAILY_SIZE, taggedIds.length) - keep.length);
+  const extras = shuffleList(taggedIds.filter(id => !keep.includes(id))).slice(0, room);
+  return { day: today, ids: [...keep, ...extras] };
+};
+const saveDaily = (daily) => localStorage.setItem(DAILY_KEY, JSON.stringify(daily));
+
 const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
 const generateBlitzNotes = () => {
@@ -126,14 +142,6 @@ export default function App() {
   // LAYOUT STATE
   const [activeUnit, setActiveUnit] = useState(roadmap[0]?.id); 
   const [mainTab, setMainTab] = useState('REVIEW');
-  // Review list ordering: a saved sort mode, plus a one-off shuffle for this session.
-  const [reviewSort, setReviewSort] = useState(() => localStorage.getItem('jazz_bastard_review_sort') || 'ROADMAP');
-  const [shuffledIds, setShuffledIds] = useState(null);
-  const chooseReviewSort = (mode) => {
-    setReviewSort(mode);
-    setShuffledIds(null);
-    localStorage.setItem('jazz_bastard_review_sort', mode);
-  };
 
   // UPGRADED RECORDS STATE (Handles Migration to Timestamps)
   const [records, setRecords] = useState(() => {
@@ -161,16 +169,24 @@ export default function App() {
 
   const isInReview = (levelId) => reviewPrefs[levelId] === true;
 
+  // Today's daily picks (see buildDaily). Made once on load, then kept in step with ticks.
+  const [daily, setDaily] = useState(() => {
+    const today = buildDaily(taggedIdsFrom(reviewPrefs), (() => { try { return JSON.parse(localStorage.getItem(DAILY_KEY)); } catch { return null; } })());
+    saveDaily(today);
+    return today;
+  });
+
   const toggleReview = (levelId) => {
-    setReviewPrefs(prev => {
-      const next = { ...prev, [levelId]: !(prev[levelId] === true) };
-      localStorage.setItem('jazz_bastard_review_prefs', JSON.stringify(next));
-      if (user) {
-        setDoc(doc(db, "users", user.uid), { reviewPrefs: next }, { merge: true })
-          .catch(err => console.error("Review pref cloud save failed:", err));
-      }
-      return next;
-    });
+    const next = { ...reviewPrefs, [levelId]: !(reviewPrefs[levelId] === true) };
+    setReviewPrefs(next);
+    localStorage.setItem('jazz_bastard_review_prefs', JSON.stringify(next));
+    if (user) {
+      setDoc(doc(db, "users", user.uid), { reviewPrefs: next }, { merge: true })
+        .catch(err => console.error("Review pref cloud save failed:", err));
+    }
+    const updated = buildDaily(taggedIdsFrom(next), daily);
+    setDaily(updated);
+    saveDaily(updated);
   };
 
   const coolBlue = "#38bdf8";
@@ -209,7 +225,7 @@ export default function App() {
   const countDueReviews = (recordsMap) => {
     let due = 0;
     roadmap.forEach(unit => unit.levels.forEach(level => {
-      if (!isReviewEligible(level)) return;
+      if (!isReviewEligible(level) || !daily.ids.includes(level.id)) return;
       if (!doneToday(recordsMap[level.id])) due++;
     }));
     return due;
@@ -355,6 +371,8 @@ export default function App() {
     // Local
     setRecords({});
     setReviewPrefs({});
+    setDaily(buildDaily([], null));
+    localStorage.removeItem(DAILY_KEY);
     setStreak({ count: 0, lastDay: null, best: 0 });
     localStorage.removeItem('jazz_bastard_records');
     localStorage.removeItem('jazz_bastard_review_prefs');
@@ -677,25 +695,13 @@ export default function App() {
               const reviewList = [];
               roadmap.forEach(unit => {
                 unit.levels.forEach(level => {
-                  if (!isReviewEligible(level)) return;
+                  if (!isReviewEligible(level) || !daily.ids.includes(level.id)) return;
                   const record = records[level.id];
                   reviewList.push({ ...level, record, done: doneToday(record) });
                 });
               });
               const doneCount = reviewList.filter(l => l.done).length;
               const allDone = reviewList.length > 0 && doneCount === reviewList.length;
-
-              // Order: a shuffle (this session) wins, otherwise the chosen sort mode.
-              // Array.sort is stable, so ties keep roadmap order.
-              const ordered = [...reviewList];
-              if (shuffledIds) {
-                const rank = (l) => { const i = shuffledIds.indexOf(l.id); return i === -1 ? Infinity : i; };
-                ordered.sort((a, b) => rank(a) - rank(b));
-              } else if (reviewSort === 'TODO') {
-                ordered.sort((a, b) => Number(a.done) - Number(b.done));
-              } else if (reviewSort === 'OLDEST') {
-                ordered.sort((a, b) => (a.record?.lastPlayed || 0) - (b.record?.lastPlayed || 0));
-              }
 
               if (reviewList.length === 0) {
                 return (
@@ -740,7 +746,7 @@ export default function App() {
                       </div>
                     </div>
                     <p style={{ color: '#666', fontSize: '12px', margin: 0, lineHeight: 1.4 }}>
-                      Check off every drill each day to build your streak.{(streak.best || 0) > 0 ? ` Your record is ${streak.best} day${streak.best === 1 ? '' : 's'}.` : ''}
+                      Today's {DAILY_SIZE} drills, picked at random from the ones you've ticked. Finish them all to keep your streak.{(streak.best || 0) > 0 ? ` Your record is ${streak.best} day${streak.best === 1 ? '' : 's'}.` : ''}
                     </p>
                   </div>
 
@@ -758,35 +764,10 @@ export default function App() {
                     </div>
                   )}
 
-                  {/* ORDER CONTROLS */}
-                  <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
-                    {[['ROADMAP', 'DEFAULT'], ['TODO', 'TO DO FIRST'], ['OLDEST', 'OLDEST']].map(([mode, label]) => {
-                      const active = !shuffledIds && reviewSort === mode;
-                      return (
-                        <button key={mode} onClick={() => chooseReviewSort(mode)}
-                          style={{ padding: '7px 11px', borderRadius: '999px', fontSize: '10px', fontWeight: 900, letterSpacing: '0.5px', cursor: 'pointer',
-                            background: active ? 'linear-gradient(90deg,#38bdf8,#7c3aed)' : 'transparent', color: active ? '#fff' : '#888',
-                            border: active ? '1px solid transparent' : '1px solid #2a2a2a', boxShadow: active ? '0 0 14px #38bdf866' : 'none' }}>
-                          {label}
-                        </button>
-                      );
-                    })}
-                    <button onClick={() => setShuffledIds(shuffleList(reviewList.map(l => l.id)))}
-                      style={{ marginLeft: 'auto', padding: '7px 11px', borderRadius: '999px', fontSize: '10px', fontWeight: 900, cursor: 'pointer', background: shuffledIds ? 'linear-gradient(90deg,#f472b6,#fbbf24)' : 'transparent', color: shuffledIds ? '#000' : '#fbbf24', border: shuffledIds ? '1px solid transparent' : '1px solid #fbbf2466' }}>
-                      🔀 SHUFFLE
-                    </button>
-                    {shuffledIds && (
-                      <button onClick={() => setShuffledIds(null)}
-                        style={{ padding: '7px 11px', borderRadius: '999px', fontSize: '10px', fontWeight: 900, cursor: 'pointer', background: 'none', color: '#888', border: '1px solid #2a2a2a' }}>
-                        RESET
-                      </button>
-                    )}
-                  </div>
-
                   {/* DAILY CHECKLIST */}
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingBottom: '10px' }}>
-                    {ordered.map((level) => {
+                    {reviewList.map((level) => {
                       const getIcon = () => {
                         if (level.type === 'THEORY_GAME') return '🎼'; if (level.type === 'EAR') return '👂';
                         if (level.type === 'CALL_RESPONSE') return '🎧';
