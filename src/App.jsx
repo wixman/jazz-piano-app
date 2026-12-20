@@ -8,7 +8,6 @@ import RomanNumeralGame from './components/RomanNumeralGame';
 import EarTrainingGame from './components/EarTrainingGame';
 import CallResponseGame from './components/CallResponseGame';
 import TheoryGame from './components/TheoryGame';
-import SandboxScreen from './components/SandboxScreen';
 import RecordsScreen from './components/RecordsScreen';
 
 import { roadmap } from './data/roadmap';
@@ -43,6 +42,16 @@ import {
   generateRootless251,
   generateTurnaround
 } from './logic/theoryEngine';
+
+// Fisher-Yates shuffle, returning a new array.
+const shuffleList = (items) => {
+  const a = [...items];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
 
 const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
@@ -84,7 +93,6 @@ export default function App() {
   const [fontLoaded, setFontLoaded] = useState(false);
   const [user, setUser] = useState(null);
   const [gameKey, setGameKey] = useState(0);
-  const [showSandbox, setShowSandbox] = useState(false);
   const [showRecords, setShowRecords] = useState(false);
 
   // GLOBAL MUTE (persists, drives the Tone.js master output)
@@ -97,7 +105,15 @@ export default function App() {
 
   // LAYOUT STATE
   const [activeUnit, setActiveUnit] = useState(roadmap[0]?.id); 
-  const [mainTab, setMainTab] = useState('ROADMAP'); 
+  const [mainTab, setMainTab] = useState('REVIEW');
+  // Review list ordering: a saved sort mode, plus a one-off shuffle for this session.
+  const [reviewSort, setReviewSort] = useState(() => localStorage.getItem('jazz_bastard_review_sort') || 'ROADMAP');
+  const [shuffledIds, setShuffledIds] = useState(null);
+  const chooseReviewSort = (mode) => {
+    setReviewSort(mode);
+    setShuffledIds(null);
+    localStorage.setItem('jazz_bastard_review_sort', mode);
+  };
 
   // UPGRADED RECORDS STATE (Handles Migration to Timestamps)
   const [records, setRecords] = useState(() => {
@@ -288,9 +304,9 @@ export default function App() {
       @keyframes fabFloat { 0%,100% { box-shadow: 0 0 18px rgba(56,189,248,0.55); } 50% { box-shadow: 0 0 28px rgba(124,58,237,0.75); } }
       /* Frosted glass bottom nav */
       .nav-glass { background: rgba(12,12,20,0.72); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-top: 1px solid rgba(255,255,255,0.06); box-shadow: 0 -8px 30px rgba(0,0,0,0.5); }
-      /* Raised glowing sandbox button */
-      .nav-fab { display: flex; align-items: center; justify-content: center; width: 50px; height: 50px; margin-top: -26px; border-radius: 16px; font-size: 24px;
-        background: linear-gradient(145deg, #38bdf8, #7c3aed); border: 1px solid rgba(255,255,255,0.18); animation: fabFloat 3s ease-in-out infinite; }
+      /* Glowing centre tab (Review, the home screen) */
+      .nav-core { display: flex; align-items: center; justify-content: center; width: 60px; height: 60px; margin-top: -32px; border-radius: 22px; font-size: 26px;
+        background: linear-gradient(145deg, #fbbf24, #f472b6 60%, #7c3aed); border: 1px solid rgba(255,255,255,0.2); animation: fabFloat 3s ease-in-out infinite; }
       /* Gradient accent card border on active units */
       .unit-active { background: linear-gradient(180deg, rgba(56,189,248,0.10), rgba(124,58,237,0.06)) !important; border: 1px solid rgba(124,58,237,0.35) !important; box-shadow: 0 0 24px rgba(56,189,248,0.12); }
       .logo-glow { text-shadow: 0 0 24px rgba(56,189,248,0.55), 0 0 48px rgba(124,58,237,0.35); }
@@ -476,7 +492,6 @@ export default function App() {
   return (
     <div id="mobile-viewport" className={fontLoaded ? 'ready' : ''}>
       {showSettings && <SettingsModal />}
-      {showSandbox && <SandboxScreen onClose={() => setShowSandbox(false)} />}
       {showRecords && <RecordsScreen records={records} onClose={() => setShowRecords(false)} />}
 
       {view === 'GAME' ? (
@@ -628,6 +643,18 @@ export default function App() {
               const doneCount = reviewList.filter(l => l.done).length;
               const allDone = reviewList.length > 0 && doneCount === reviewList.length;
 
+              // Order: a shuffle (this session) wins, otherwise the chosen sort mode.
+              // Array.sort is stable, so ties keep roadmap order.
+              const ordered = [...reviewList];
+              if (shuffledIds) {
+                const rank = (l) => { const i = shuffledIds.indexOf(l.id); return i === -1 ? Infinity : i; };
+                ordered.sort((a, b) => rank(a) - rank(b));
+              } else if (reviewSort === 'TODO') {
+                ordered.sort((a, b) => Number(a.done) - Number(b.done));
+              } else if (reviewSort === 'OLDEST') {
+                ordered.sort((a, b) => (a.record?.lastPlayed || 0) - (b.record?.lastPlayed || 0));
+              }
+
               if (reviewList.length === 0) {
                 return (
                   <div style={{ width: '100%', maxWidth: '400px', textAlign: 'center', padding: '60px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
@@ -675,6 +702,11 @@ export default function App() {
                     </p>
                   </div>
 
+                  {/* DAILY PROGRESS */}
+                  <div style={{ height: '6px', borderRadius: '3px', backgroundColor: '#1a1a1a', overflow: 'hidden' }}>
+                    <div style={{ height: '100%', width: `${(doneCount / reviewList.length) * 100}%`, borderRadius: '3px', background: 'linear-gradient(90deg,#fbbf24,#f472b6)', boxShadow: '0 0 12px #f472b6aa', transition: 'width 0.4s ease' }} />
+                  </div>
+
                   {/* ALL DONE BANNER */}
                   {allDone && (
                     <div style={{ padding: '14px 16px', backgroundColor: '#10b98122', border: '1px solid #10b981', borderRadius: '16px', textAlign: 'center' }}>
@@ -684,9 +716,35 @@ export default function App() {
                     </div>
                   )}
 
+                  {/* ORDER CONTROLS */}
+                  <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+                    {[['ROADMAP', 'DEFAULT'], ['TODO', 'TO DO FIRST'], ['OLDEST', 'OLDEST']].map(([mode, label]) => {
+                      const active = !shuffledIds && reviewSort === mode;
+                      return (
+                        <button key={mode} onClick={() => chooseReviewSort(mode)}
+                          style={{ padding: '7px 11px', borderRadius: '999px', fontSize: '10px', fontWeight: 900, letterSpacing: '0.5px', cursor: 'pointer',
+                            background: active ? 'linear-gradient(90deg,#38bdf8,#7c3aed)' : 'transparent', color: active ? '#fff' : '#888',
+                            border: active ? '1px solid transparent' : '1px solid #2a2a2a', boxShadow: active ? '0 0 14px #38bdf866' : 'none' }}>
+                          {label}
+                        </button>
+                      );
+                    })}
+                    <button onClick={() => setShuffledIds(shuffleList(reviewList.map(l => l.id)))}
+                      style={{ marginLeft: 'auto', padding: '7px 11px', borderRadius: '999px', fontSize: '10px', fontWeight: 900, cursor: 'pointer', background: shuffledIds ? 'linear-gradient(90deg,#f472b6,#fbbf24)' : 'transparent', color: shuffledIds ? '#000' : '#fbbf24', border: shuffledIds ? '1px solid transparent' : '1px solid #fbbf2466' }}>
+                      🔀 SHUFFLE
+                    </button>
+                    {shuffledIds && (
+                      <button onClick={() => setShuffledIds(null)}
+                        style={{ padding: '7px 11px', borderRadius: '999px', fontSize: '10px', fontWeight: 900, cursor: 'pointer', background: 'none', color: '#888', border: '1px solid #2a2a2a' }}>
+                        RESET
+                      </button>
+                    )}
+                  </div>
+
                   {/* DAILY CHECKLIST */}
+
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingBottom: '10px' }}>
-                    {reviewList.map((level) => {
+                    {ordered.map((level) => {
                       const getIcon = () => {
                         if (level.type === 'THEORY_GAME') return '🎼'; if (level.type === 'EAR') return '👂';
                         if (level.type === 'CALL_RESPONSE') return '🎧';
@@ -704,9 +762,10 @@ export default function App() {
                           onClick={() => startLevel(level.id, level)}
                           style={{
                             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                            padding: '14px 16px', backgroundColor: '#111',
+                            padding: '14px 16px', background: 'linear-gradient(135deg,#141414,#0b0b0b)',
                             borderRadius: '16px', border: `1px solid ${accent}33`,
                             borderLeft: `4px solid ${accent}`,
+                            boxShadow: level.done ? 'none' : `0 0 22px ${accent}1f`,
                             cursor: 'pointer', transition: 'opacity 0.3s',
                             opacity: level.done ? 0.6 : 1
                           }}
@@ -748,19 +807,19 @@ export default function App() {
           {/* BOTTOM NAVIGATION BAR */}
           <div className="nav-glass" style={{ position: 'fixed', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: '100%', maxWidth: '412px', height: '74px', display: 'flex', justifyContent: 'space-around', alignItems: 'center', zIndex: 900, paddingBottom: 'env(safe-area-inset-bottom)' }}>
 
-            <button onClick={() => setMainTab('ROADMAP')} style={{ flex: 1, background: 'none', border: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', cursor: 'pointer', opacity: mainTab === 'ROADMAP' ? 1 : 0.45 }}>
-              <span style={{ fontSize: '20px' }}>🗺️</span>
-              <span style={{ fontSize: '9px', fontWeight: 900, letterSpacing: '0.5px', color: mainTab === 'ROADMAP' ? '#38bdf8' : '#fff' }}>ROADMAP</span>
+            <button onClick={() => setMainTab('ROADMAP')} style={{ flex: 1, background: 'none', border: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+              <span style={{ fontSize: '20px', opacity: mainTab === 'ROADMAP' ? 1 : 0.5 }}>🗺️</span>
+              <span style={{ fontSize: '9px', fontWeight: 900, letterSpacing: '0.5px', color: mainTab === 'ROADMAP' ? '#38bdf8' : '#777' }}>ROADMAP</span>
             </button>
 
-            <button onClick={() => setShowSandbox(true)} style={{ flex: 1, background: 'none', border: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
-              <span className="nav-fab">🎹</span>
-              <span style={{ fontSize: '9px', fontWeight: 900, letterSpacing: '0.5px', color: '#fff' }}>SANDBOX</span>
+            <button onClick={() => setMainTab('REVIEW')} style={{ flex: 1, background: 'none', border: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5px', cursor: 'pointer' }}>
+              <span className="nav-core">🔥</span>
+              <span style={{ fontSize: '9px', fontWeight: 900, letterSpacing: '0.5px', color: mainTab === 'REVIEW' ? '#fbbf24' : '#777' }}>REVIEW</span>
             </button>
 
-            <button onClick={() => setMainTab('REVIEW')} style={{ flex: 1, background: 'none', border: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', cursor: 'pointer', opacity: mainTab === 'REVIEW' ? 1 : 0.45 }}>
-              <span style={{ fontSize: '20px' }}>🔥</span>
-              <span style={{ fontSize: '9px', fontWeight: 900, letterSpacing: '0.5px', color: mainTab === 'REVIEW' ? '#fbbf24' : '#fff' }}>REVIEW</span>
+            <button onClick={() => setShowRecords(true)} style={{ flex: 1, background: 'none', border: 'none', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+              <span style={{ fontSize: '20px', opacity: 0.6 }}>🏆</span>
+              <span style={{ fontSize: '9px', fontWeight: 900, letterSpacing: '0.5px', color: '#777' }}>RECORDS</span>
             </button>
 
           </div>

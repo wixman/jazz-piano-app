@@ -40,6 +40,8 @@ const failures = [];
 let checked = 0;
 for (const { unit: unitTitle, label } of levels) {
   await page.goto(BASE_URL, { waitUntil: 'networkidle0' });
+  // The app opens on the Review tab now; the levels live on the Roadmap tab.
+  await clickText('ROADMAP');
   const body = () => page.evaluate(() => document.body.textContent);
   if (!(await body()).includes(label)) {
     if (!(await clickText(unitTitle))) { failures.push(`${label}: unit "${unitTitle}" not found`); continue; }

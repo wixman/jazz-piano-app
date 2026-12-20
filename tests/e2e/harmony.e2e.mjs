@@ -16,8 +16,9 @@ const SUB_ANSWER = {
   'In C, which chord is the V7 of Dm7': 'A7',
   'Which diminished chord passes chromatically': 'C#dim7',
   'Which chord can substitute for the tonic': 'Am7',
+  'Which dim7 chord can replace G7': 'Bdim7',
 };
-const SUB_CONCEPT_TITLES = ['Tritone substitution', 'Backdoor dominant', 'Secondary dominant', 'Diminished passing chord', 'The vi substitute'];
+const SUB_CONCEPT_TITLES = ['Tritone substitution', 'Backdoor dominant', 'Secondary dominant', 'Diminished passing chord', 'Diminished dominant', 'The vi substitute'];
 const SUB_OPTIONS = ['Db7', 'Ab7', 'D7', 'Bb7', 'Eb7', 'F#7', 'A7', 'E7', 'B7', 'C#dim7', 'Bdim7', 'Edim7', 'Gdim7', 'Am7', 'Fmaj7', 'Gm7', 'Bm7♭5'];
 async function currentSubAnswer() {
   const text = await bodyText();
@@ -54,6 +55,10 @@ async function clickButton(text, exact = false) {
   throw new Error(`No button or heading matching "${text}"`);
 }
 // Clicks the innermost element with this exact text (units and level cards are divs, not buttons).
+async function goToRoadmap() {
+  await clickText('ROADMAP');
+  await waitForBody('HARMONY GAMES');
+}
 async function clickText(text) {
   const ok = await page.evaluate(t => {
     const el = [...document.querySelectorAll('body *')].find(e => e.children.length === 0 && e.textContent.trim() === t);
@@ -91,6 +96,8 @@ async function currentNumeral() {
 
 async function openHarmonyGame(levelLabel) {
   await page.goto(BASE_URL, { waitUntil: 'networkidle0' });
+  // The app opens on the Review tab; switch to the Roadmap first.
+  await goToRoadmap();
   // The harmony unit is first, so it starts expanded; only expand it if its levels are hidden.
   if (!(await bodyText()).includes(levelLabel)) await clickText('HARMONY GAMES');
   await waitForBody(levelLabel);
@@ -115,6 +122,7 @@ await setup();
 
 await test('menu shows the Harmony Games unit with both games', async () => {
   await page.goto(BASE_URL, { waitUntil: 'networkidle0' });
+  await goToRoadmap();
   await clickText('HARMONY GAMES');
   await waitForBody('TRANSPOSE THE PROGRESSION');
   await waitForBody('SUBSTITUTION DRILL');
@@ -180,9 +188,9 @@ await test('quit returns to the menu', async () => {
 
 await test('substitution: learn panel shows a concept, plays examples and pauses the timer', async () => {
   await openHarmonyGame('SUBSTITUTION DRILL');
-  await waitForBody('question 1/5');
+  await waitForBody('question 1/6');
   await clickButton('LEARN THIS CONCEPT');
-  await waitForBody('Tap to listen');
+  await waitForBody('Listen: the voices');
   const text = await bodyText();
   assert.ok(SUB_CONCEPT_TITLES.some(t => text.includes(t)), 'a concept title should be shown');
   assert.ok(/▶ .+→/.test(text), 'example buttons should be shown');
@@ -191,16 +199,16 @@ await test('substitution: learn panel shows a concept, plays examples and pauses
   const b = await timerReadings();
   assert.deepEqual(b, a, 'timer should not advance while the learn panel is open');
   await clickButton('BACK TO QUESTION');
-  await waitForBody('question 1/5');
+  await waitForBody('question 1/6');
 });
 
 await test('substitution: correct answers finish the drill and save a record', async () => {
   await openHarmonyGame('SUBSTITUTION DRILL');
-  for (let i = 0; i < 5; i++) {
-    await waitForBody(`question ${i + 1}/5`);
+  for (let i = 0; i < 6; i++) {
+    await waitForBody(`question ${i + 1}/6`);
     await clickButton(await currentSubAnswer(), true);
     await waitForBody('Correct!');
-    await clickButton(i === 4 ? 'SEE RESULT' : 'NEXT', true);
+    await clickButton(i === 5 ? 'SEE RESULT' : 'NEXT', true);
   }
   await waitForBody('CONFIRM');
   await clickButton('CONFIRM', true);
@@ -211,7 +219,7 @@ await test('substitution: correct answers finish the drill and save a record', a
 
 await test('substitution: a wrong answer shows the explanation and adds 3s', async () => {
   await openHarmonyGame('SUBSTITUTION DRILL');
-  await waitForBody('question 1/5');
+  await waitForBody('question 1/6');
   await clickWrongSubOption(await currentSubAnswer());
   await waitForBody('Not this time. (+3s)');
 });

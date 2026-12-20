@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { SUBSTITUTIONS } from '../data/substitutions';
+import { voiceLead, describeStep, noteName } from '../logic/voiceLeading';
 import * as Tone from 'tone';
 import { computeStars } from '../utils/helpers';
 import ReviewToggle from './ReviewToggle';
@@ -26,48 +28,6 @@ const PROGRESSIONS = [
   { title: 'Blues in C (first 4 bars)', minor: false, chords: [
     { roman: 'I7', off: 0, q: '7' }, { roman: 'IV7', off: 5, q: '7' }, { roman: 'I7', off: 0, q: '7' }, { roman: 'I7', off: 0, q: '7' }] },
 ];
-
-const SUBSTITUTIONS = [
-  { q: 'A tritone substitution for G7 in the key of C is…', options: ['Db7', 'Ab7', 'D7', 'Bb7'], answer: 'Db7',
-    why: 'Db7 sits a tritone away from G7 and shares its 3rd and 7th (B and F), just swapped.',
-    concept: { title: 'Tritone substitution',
-      blurb: 'Any dominant chord can be swapped for the dominant a tritone away. Db7 and G7 share the same two core tones, the 3rd and 7th, with their roles reversed, so the pull towards C stays just as strong.',
-      examples: [{ label: 'G7 → Cmaj7', chords: ['G7', 'Cmaj7'] }, { label: 'Db7 → Cmaj7', chords: ['Db7', 'Cmaj7'] }] } },
-  { q: 'Which chord works as a backdoor dominant resolving to Cmaj7?', options: ['Bb7', 'Ab7', 'Eb7', 'F#7'], answer: 'Bb7',
-    why: 'The backdoor approach uses bVII7 (Bb7) moving to I, as in F–Bb7–C.',
-    concept: { title: 'Backdoor dominant',
-      blurb: 'Instead of the usual V7 to I, you can approach the tonic from a flat VII7, Bb7. It shares F and Ab with Fm7 and resolves to C by a single whole step, so it slides in softly from a minor ii chord.',
-      examples: [{ label: 'Fm7 → Bb7 → Cmaj7', chords: ['Fm7', 'Bb7', 'Cmaj7'] }] } },
-  { q: 'In C, which chord is the V7 of Dm7 (a secondary dominant)?', options: ['A7', 'E7', 'D7', 'B7'], answer: 'A7',
-    why: 'Dm7 is the ii chord, so its dominant is A7: the fifth of D is A.',
-    concept: { title: 'Secondary dominant',
-      blurb: 'A secondary dominant is the V7 of a chord that isn\'t the tonic. A7 is the dominant of Dm7, so for a moment it makes the ii chord feel like home before it resolves.',
-      examples: [{ label: 'A7 → Dm7', chords: ['A7', 'Dm7'] }, { label: 'Cmaj7 → A7 → Dm7 → G7 → Cmaj7', chords: ['Cmaj7', 'A7', 'Dm7', 'G7', 'Cmaj7'] }] } },
-  { q: 'Which diminished chord passes chromatically from C up to Dm7?', options: ['C#dim7', 'Bdim7', 'Edim7', 'Gdim7'], answer: 'C#dim7',
-    why: 'C#dim7 sits a half step below D, so C → C#dim7 → Dm7 walks up by step.',
-    concept: { title: 'Diminished passing chord',
-      blurb: 'A diminished 7th built a half step below a chord root makes a chromatic bridge into it. C#dim7 sits just under D, so C → C#dim7 → Dm7 climbs one semitone at a time.',
-      examples: [{ label: 'Cmaj7 → C#dim7 → Dm7', chords: ['Cmaj7', 'C#dim7', 'Dm7'] }] } },
-  { q: 'Which chord can substitute for the tonic Cmaj7?', options: ['Am7', 'Fmaj7', 'Gm7', 'Bm7♭5'], answer: 'Am7',
-    why: 'Am7 (vi) shares C, E and G with Cmaj7, so it can stand in for the tonic.',
-    concept: { title: 'The vi substitute',
-      blurb: 'Am7 shares C, E and G with Cmaj7, so it can stand in for the tonic. Ending a ii–V on it instead of I gives the phrase a softer, more wistful colour.',
-      examples: [{ label: 'Dm7 → G7 → Cmaj7', chords: ['Dm7', 'G7', 'Cmaj7'] }, { label: 'Dm7 → G7 → Am7', chords: ['Dm7', 'G7', 'Am7'] }] } },
-];
-
-// Voicings used in the concept examples (octave 2-3 sits well on the piano).
-const CHORDS = {
-  G7: ['G2', 'B2', 'D3', 'F3'],
-  Db7: ['Db3', 'F3', 'Ab3', 'B3'],
-  Cmaj7: ['C3', 'E3', 'G3', 'B3'],
-  Fm7: ['F2', 'Ab2', 'C3', 'Eb3'],
-  Bb7: ['Bb2', 'D3', 'F3', 'Ab3'],
-  A7: ['A2', 'C#3', 'E3', 'G3'],
-  Dm7: ['D3', 'F3', 'A3', 'C4'],
-  'C#dim7': ['C#3', 'E3', 'G3', 'Bb3'],
-  Am7: ['A2', 'C3', 'E3', 'G3'],
-};
-
 
 const GREEN_BG = '#064e3b';
 const RED_BG = '#450a0a';
@@ -256,18 +216,35 @@ function TranspositionGame({ level, onBack, onWin, onRestart, bestRecord, inRevi
 
 // Concept blurb with audio examples, shown from the substitution question.
 function ConceptPanel({ concept, onPlay, isLoaded, loadError, onBack }) {
+  const playButton = (label, chords) => (
+    <button onClick={() => onPlay(chords)} disabled={!isLoaded}
+      style={{ padding: '12px 16px', borderRadius: '12px', border: 'none', boxShadow: '0 5px 0 #111', backgroundColor: '#333', color: '#fff', fontWeight: 900, fontSize: '15px', textAlign: 'left', cursor: isLoaded ? 'pointer' : 'default' }}>
+      {label}
+    </button>
+  );
   return (
     <div style={{ maxWidth: '340px', width: '100%' }}>
       <div style={{ color: coolBlue, fontWeight: 900, letterSpacing: '2px', fontSize: '12px', textTransform: 'uppercase', marginBottom: '8px' }}>{concept.title}</div>
-      <div style={{ color: '#ddd', fontSize: '16px', lineHeight: 1.5, marginBottom: '18px', textAlign: 'left' }}>{concept.blurb}</div>
-      <div style={{ color: loadError ? '#ef4444' : '#888', fontSize: '12px', marginBottom: '8px' }}>{loadError ? "Piano sounds couldn't load. Check your internet connection and reopen the game." : isLoaded ? 'Tap to listen' : 'Loading piano…'}</div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '22px' }}>
-        {concept.examples.map(ex => (
-          <button key={ex.label} onClick={() => onPlay(ex.chords)} disabled={!isLoaded}
-            style={{ padding: '14px 16px', borderRadius: '12px', border: 'none', boxShadow: '0 5px 0 #111', backgroundColor: '#333', color: '#fff', fontWeight: 900, fontSize: '16px', textAlign: 'left', cursor: isLoaded ? 'pointer' : 'default' }}>
-            ▶ {ex.label}
-          </button>
-        ))}
+      <div style={{ color: '#ddd', fontSize: '15px', lineHeight: 1.5, marginBottom: '12px', textAlign: 'left' }}>{concept.blurb}</div>
+      {concept.when && (
+        <div style={{ color: '#fbbf24', fontSize: '13px', lineHeight: 1.5, marginBottom: '14px', textAlign: 'left' }}>
+          <span style={{ fontWeight: 900, letterSpacing: '1px' }}>USE IT WHEN · </span>{concept.when}
+        </div>
+      )}
+      <div style={{ color: loadError ? '#ef4444' : '#888', fontSize: '12px', marginBottom: '8px' }}>{loadError ? "Piano sounds couldn't load. Check your internet connection and reopen the game." : isLoaded ? 'Listen: the voices move smoothly from chord to chord' : 'Loading piano…'}</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginBottom: '22px' }}>
+        {concept.examples.map(ex => {
+          const steps = [];
+          const voicings = voiceLead(ex.chords);
+          for (let k = 1; k < ex.chords.length; k++) steps.push(describeStep(ex.chords[k - 1], ex.chords[k], voicings[k - 1], voicings[k]));
+          return (
+            <div key={ex.label} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              {playButton('▶ ' + ex.label, ex.chords)}
+              {ex.plain && playButton('▶ ' + (ex.plainLabel || 'Plain version'), ex.plain)}
+              <div style={{ color: '#666', fontSize: '11px', lineHeight: 1.5, textAlign: 'left', paddingLeft: '4px' }}>{steps.join(' | ')}</div>
+            </div>
+          );
+        })}
       </div>
       <button onClick={onBack} style={actionStyle}>BACK TO QUESTION</button>
     </div>
@@ -301,11 +278,12 @@ function SubstitutionDrill({ level, onBack, onWin, onRestart, bestRecord, inRevi
     else { setI(i + 1); setPicked(null); setLearning(false); }
   };
 
-  const playExample = async chordNames => {
+  const playExample = async symbols => {
     await Tone.start();
     sampler.releaseAll();
     const now = Tone.now();
-    chordNames.forEach((name, idx) => sampler.triggerAttackRelease(CHORDS[name], '2n', now + idx * 1.4));
+    voiceLead(symbols).forEach((voicing, idx) =>
+      sampler.triggerAttackRelease(voicing.map(noteName), 1.3, now + idx * 1.5));
   };
 
   if (complete) {

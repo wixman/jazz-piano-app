@@ -736,50 +736,6 @@ const EAR_SCALES = [
 
 export const generateEarScale = () => earScaleQuestion('NAME THE SCALE', EAR_SCALES);
 
-// --- SANDBOX CHORD IDENTIFICATION ---
-// Given a set of played note names (e.g. ["C3","E3","G4"]), return the chord
-// name, trying each note as the potential root so inversions still match.
-export const SANDBOX_QUALITIES = [
-  { label: 'Major', formula: 'TRIAD_MAJ' }, { label: 'Minor', formula: 'TRIAD_MIN' },
-  { label: 'Dim', formula: 'DIM_TRIAD' }, { label: 'Aug', formula: 'AUG_TRIAD' },
-  { label: 'Sus4', formula: 'SUS4' }, { label: 'Sus2', formula: 'SUS2' },
-  { label: 'Maj7', formula: 'MAJ_7' }, { label: 'Min7', formula: 'MIN_7' },
-  { label: 'Dom7', formula: 'DOM_7' }, { label: 'm7b5', formula: 'MIN_7B5' },
-  { label: 'Dim7', formula: 'DIM_7' }, { label: '6', formula: 'MAJ_6' },
-  { label: 'm6', formula: 'MIN_6' }, { label: 'Maj9', formula: 'MAJ_9' },
-  { label: 'Min9', formula: 'MIN_9' }, { label: 'Dom9', formula: 'DOM_9' }
-];
-
-const CHORD_SIGNATURES = [
-  { suf: 'maj7', pcs: [0, 4, 7, 11] }, { suf: 'm7', pcs: [0, 3, 7, 10] },
-  { suf: '7', pcs: [0, 4, 7, 10] }, { suf: 'm7b5', pcs: [0, 3, 6, 10] },
-  { suf: 'dim7', pcs: [0, 3, 6, 9] }, { suf: 'mMaj7', pcs: [0, 3, 7, 11] },
-  { suf: '6', pcs: [0, 4, 7, 9] }, { suf: 'm6', pcs: [0, 3, 7, 9] },
-  { suf: 'maj9', pcs: [0, 2, 4, 7, 11] }, { suf: 'm9', pcs: [0, 2, 3, 7, 10] },
-  { suf: '9', pcs: [0, 2, 4, 7, 10] },
-  { suf: '', pcs: [0, 4, 7] }, { suf: 'm', pcs: [0, 3, 7] },
-  { suf: 'dim', pcs: [0, 3, 6] }, { suf: 'aug', pcs: [0, 4, 8] },
-  { suf: 'sus4', pcs: [0, 5, 7] }, { suf: 'sus2', pcs: [0, 2, 7] }
-];
-
-export const identifyChord = (noteNames) => {
-  const pcs = [...new Set(noteNames.map(n => CHROMATIC.indexOf(toSharp(n.replace(/\d+/g, '')))))].filter(x => x >= 0);
-  if (pcs.length < 3) return '';
-  for (const root of pcs) {
-    const rel = [...new Set(pcs.map(p => ((p - root) % 12 + 12) % 12))].sort((a, b) => a - b);
-    for (const sig of CHORD_SIGNATURES) {
-      const sigSet = [...new Set(sig.pcs.map(i => i % 12))].sort((a, b) => a - b);
-      if (rel.length === sigSet.length && rel.every((v, i) => v === sigSet[i])) {
-        return `${CHROMATIC[root]}${sig.suf}`;
-      }
-    }
-  }
-  return '';
-};
-
-// "Play the VII in C" — prompt a bare numeral + key; you play the diatonic 7th
-// chord on that degree (root position). Board centers on the chord root; the
-// challenge is recalling the quality (e.g. VII of C = half-diminished) & spelling.
 const BARE_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 
 export const generateDiatonicChallenge = () =>
