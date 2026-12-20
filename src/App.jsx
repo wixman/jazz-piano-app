@@ -532,13 +532,17 @@ export default function App() {
           </div>
 
           {/* JAZZ BASTARD LOGO */}
-          <header style={{ width: '100%', padding: '50px 20px 20px', textAlign: 'center' }}>
+          <header style={{ width: '100%', padding: mainTab === 'REVIEW' ? '40px 20px 4px' : '50px 20px 20px', textAlign: 'center' }}>
+            {mainTab === 'REVIEW' ? (
+              <div className="logo-glow" style={{ color: '#38bdf8', fontSize: '24px', fontWeight: 900, letterSpacing: '8px' }}>JAZZ BASTARD</div>
+            ) : (<>
             <div className="logo-glow" style={{ color: "#38bdf8", width: '100%', display: 'flex', justifyContent: 'space-between', marginBottom: '-10px' }}>
               {["J","A","Z","Z"].map((l, i) => <span key={i} style={{ fontSize: '110px', fontWeight: 900, lineHeight: 0.8, letterSpacing: '-0.08em' }}>{l}</span>)}
             </div>
             <div className="logo-glow" style={{ color: "#fff", padding: '15px 5px 0', width: '100%', display: 'flex', justifyContent: 'space-between' }}>
               {["B","A","S","T","A","R","D"].map((l, i) => <span key={i} style={{ fontSize: '42px', fontWeight: 900, lineHeight: 1 }}>{l}</span>)}
             </div>
+            </>)}
           </header>
 
           {/* MAIN TAB CONTENT */}
@@ -593,18 +597,19 @@ export default function App() {
                                 onClick={() => startLevel(level.id, level)}
                                 style={{
                                   display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                                  padding: '14px 16px', backgroundColor: record ? '#161616' : '#0d0d0d',
-                                  borderRadius: '16px', border: '1px solid #222',
+                                  padding: '14px 16px', background: 'linear-gradient(135deg,#141414,#0b0b0b)',
+                                  borderRadius: '16px', border: `1px solid ${record ? '#38bdf844' : '#222'}`,
+                                  boxShadow: record ? '0 0 18px #38bdf81a' : 'none',
                                   cursor: 'pointer', transition: 'all 0.1s'
                                 }}
                               >
                                 {/* Left Side: Icon & Title */}
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                                  <span style={{ fontSize: '22px', filter: record ? 'none' : 'grayscale(100%)', opacity: record ? 1 : 0.4 }}>
+                                  <span style={{ fontSize: '22px' }}>
                                     {getIcon()}
                                   </span>
                                   <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                    <span style={{ color: record ? '#fff' : '#666', fontWeight: 900, fontSize: '12px', letterSpacing: '1px' }}>
+                                    <span style={{ color: '#fff', fontWeight: 900, fontSize: '12px', letterSpacing: '1px' }}>
                                       {level.label}
                                     </span>
                                     {record && (
