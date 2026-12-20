@@ -1,8 +1,10 @@
-// Star rating (1-5) for a completed drill.
-// 5 stars = a decent pace (at/under par) with ZERO mistakes. Each mistake
-// docks a star. `perItem` is the "decent" seconds-per-item for that drill type.
-export const computeStars = (time, mistakes, items, perItem = 3) => {
-  const par = Math.max(1, items) * perItem;
+// Star rating (1-5) for a completed drill, on one scale for every drill:
+// par = a 45 second base plus 3 seconds per item. 5 stars = at or under par with
+// ZERO mistakes. Each mistake docks a star, and each step over par drops a star.
+const BASE_PAR_SECONDS = 45;
+const SECONDS_PER_ITEM = 3;
+export const computeStars = (time, mistakes, items) => {
+  const par = BASE_PAR_SECONDS + Math.max(1, items) * SECONDS_PER_ITEM;
   let stars = 5;
   if (time > par) stars = 4;
   if (time > par * 1.4) stars = 3;

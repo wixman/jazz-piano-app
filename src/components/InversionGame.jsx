@@ -84,7 +84,7 @@ export default function InversionGame({ level, onBack, onWin, onRestart, bestRec
       <div style={styles.endScreen}>
         <h1 style={{fontSize: '32px'}}>{isNewRecord ? "🏆 NEW RECORD!" : "SHAPES MASTERED"}</h1>
         <h2 style={{fontSize: '64px', color: '#fbbf24'}}>{time.toFixed(1)}s</h2>
-        <button onClick={() => onWin(level.id, time, computeStars(time, mistakes.current, totalQuestions, 6))} style={styles.confirmBtn}>CONFIRM</button>
+        <button onClick={() => onWin(level.id, time, computeStars(time, mistakes.current, totalQuestions))} style={styles.confirmBtn}>CONFIRM</button>
       </div>
     );
   }

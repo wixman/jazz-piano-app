@@ -176,7 +176,7 @@ function TranspositionGame({ level, onBack, onWin, onRestart, bestRecord, inRevi
 
   if (complete) {
     return <FinishScreen time={time} bestRecord={bestRecord} label="TRANSPOSE"
-      stars={computeStars(time, mistakes, totalChords, 4)} onConfirm={s => onWin(level.id, time, s)} />;
+      stars={computeStars(time, mistakes, totalChords)} onConfirm={s => onWin(level.id, time, s)} />;
   }
 
   return (
@@ -298,7 +298,7 @@ function SubstitutionDrill({ level, onBack, onWin, onRestart, bestRecord, inRevi
 
   if (complete) {
     return <FinishScreen time={time} bestRecord={bestRecord} label={drillLabel}
-      stars={computeStars(time, mistakes, questions.length, 6)} onConfirm={s => onWin(level.id, time, s)} />;
+      stars={computeStars(time, mistakes, questions.length)} onConfirm={s => onWin(level.id, time, s)} />;
   }
 
   return (

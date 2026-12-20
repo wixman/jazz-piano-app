@@ -328,7 +328,7 @@ export default function PianoGame({ level, onBack, onWin, onRestart, bestRecord,
         <h1 style={{fontSize:'32px', color:'#fff', fontWeight:900, margin: '20px 0', position: 'relative', zIndex: 1002}}>{isNewRecord ? "NEW RECORD SET!" : "LEVEL COMPLETE"}</h1>
         <h2 style={{fontSize:'74px', color: isNewRecord ? '#fbbf24' : '#fff', fontWeight:900, margin: '0', position: 'relative', zIndex: 1002}}>{time.toFixed(1)}s</h2>
         {bestRecord && <div style={{ color: isNewRecord ? '#58cc02' : '#666', fontWeight: 900, fontSize: '16px', marginTop: '10px', position: 'relative', zIndex: 1002 }}>{isNewRecord ? `BEAT RECORD BY ${(bestRecord - time).toFixed(1)}s!` : `YOUR BEST: ${bestRecord.toFixed(1)}s`}</div>}
-        <button onClick={() => onWin(level.id, time, computeStars(time, mistakes.current, lessons.length, 3))} style={{ position: 'relative', zIndex: 1002, marginTop: '40px', border: 'none', padding: '18px 50px', fontWeight: 900, textTransform: 'uppercase', borderRadius: '12px', cursor: 'pointer', fontSize: '18px', backgroundColor: isNewRecord ? '#fbbf24' : '#fff', color: '#000', boxShadow: '0 6px 0 rgba(0,0,0,0.2)' }}>CONTINUE</button>
+        <button onClick={() => onWin(level.id, time, computeStars(time, mistakes.current, lessons.length))} style={{ position: 'relative', zIndex: 1002, marginTop: '40px', border: 'none', padding: '18px 50px', fontWeight: 900, textTransform: 'uppercase', borderRadius: '12px', cursor: 'pointer', fontSize: '18px', backgroundColor: isNewRecord ? '#fbbf24' : '#fff', color: '#000', boxShadow: '0 6px 0 rgba(0,0,0,0.2)' }}>CONTINUE</button>
       </div>
     );
   }

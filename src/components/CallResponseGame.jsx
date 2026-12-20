@@ -125,7 +125,7 @@ export default function CallResponseGame({ level, onBack, onWin, onRestart, best
       <div style={styles.center}>
         <h1 style={{ fontSize: '30px', margin: 0 }}>{isNewRecord ? '🏆 NEW RECORD!' : 'NICE EARS!'}</h1>
         <h2 style={{ fontSize: '60px', color: '#fbbf24', margin: '10px 0' }}>{time.toFixed(1)}s</h2>
-        <button onClick={() => onWin(level.id, time, computeStars(time, mistakes.current, rounds.length, 10))} style={styles.confirmBtn}>CONFIRM</button>
+        <button onClick={() => onWin(level.id, time, computeStars(time, mistakes.current, rounds.length))} style={styles.confirmBtn}>CONFIRM</button>
       </div>
     );
   }

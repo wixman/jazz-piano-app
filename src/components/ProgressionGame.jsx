@@ -110,7 +110,7 @@ const ProgressionGame = ({ level, onWin, onBack, onRestart, inReview, onToggleRe
         } else {
           // TIMER FIX: Calculate actual seconds elapsed
           const finalTime = (Date.now() - startTime) / 1000;
-          onWin(level.id, finalTime, computeStars(finalTime, mistakes.current, level.chords.length, 15));
+          onWin(level.id, finalTime, computeStars(finalTime, mistakes.current, level.chords.length));
         }
       }, 1000);
     } else {

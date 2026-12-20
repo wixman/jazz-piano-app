@@ -105,7 +105,7 @@ export default function RomanNumeralGame({ level, onBack, onWin, onRestart, best
       <div style={{ height: '100dvh', background: 'radial-gradient(120% 60% at 50% -10%, rgba(124,58,237,0.22) 0%, rgba(56,189,248,0.08) 34%, #07070c 66%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', color: '#fff' }}>
         <h1 style={{fontSize: '32px'}}>{isNewRecord ? "🏆 NEW RECORD!" : "DRILL COMPLETE"}</h1>
         <h2 style={{fontSize: '64px', color: '#fbbf24'}}>{time.toFixed(1)}s</h2>
-        <button onClick={() => onWin(level.id, time, computeStars(time, mistakes.current, totalQuestions, 5))} style={{ padding: '15px 40px', backgroundColor: '#fbbf24', border: 'none', borderRadius: '12px', fontWeight: 900, color: '#000', cursor: 'pointer' }}>CONFIRM</button>
+        <button onClick={() => onWin(level.id, time, computeStars(time, mistakes.current, totalQuestions))} style={{ padding: '15px 40px', backgroundColor: '#fbbf24', border: 'none', borderRadius: '12px', fontWeight: 900, color: '#000', cursor: 'pointer' }}>CONFIRM</button>
       </div>
     );
   }
