@@ -3,8 +3,9 @@ import React from 'react';
 // The same on-screen keyboard look as the piano games (PianoGame).
 // keys: [{ note, midi, isBlack }] in ascending order. Board boundaries should be white keys.
 export default function PianoBoard({ keys, pressed = [], successKeys = [], wrongKey = null, onKey, disabled = false }) {
-  const whiteCount = keys.filter(k => !k.isBlack).length || 1;
-  const whiteWidth = Math.min(Math.floor(390 / whiteCount), 51);
+  // Grey half-keys (ghost) count as half a white key, like the piano games.
+  const whiteEquivalents = keys.reduce((n, k) => n + (k.ghost ? 0.5 : k.isBlack ? 0 : 1), 0) || 1;
+  const whiteWidth = Math.min(Math.floor(360 / whiteEquivalents), 51);
   const blackWidth = whiteWidth * 0.65;
   const whiteHeight = whiteWidth * 5.5;
   const blackHeight = whiteHeight * 0.57;
@@ -12,6 +13,11 @@ export default function PianoBoard({ keys, pressed = [], successKeys = [], wrong
   return (
     <div style={{ display: 'flex', flexWrap: 'nowrap', alignItems: 'flex-start', width: '100%', justifyContent: 'center', pointerEvents: disabled ? 'none' : 'auto' }}>
       {keys.map(key => {
+        if (key.ghost) {
+          return (
+            <div key={key.note} style={{ width: `${whiteWidth / 2}px`, height: `${whiteHeight}px`, flexShrink: 0, backgroundColor: '#bbb', opacity: 0.4, border: '1px solid rgba(0,0,0,0.1)', borderRadius: '0 0 6px 6px', boxSizing: 'border-box' }} />
+          );
+        }
         const isPressed = pressed.includes(key.midi);
         const isSuccess = successKeys.includes(key.midi);
         const isWrong = wrongKey === key.midi;

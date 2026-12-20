@@ -116,12 +116,13 @@ function pairPitchClasses(root, q, pair) {
 // offset each round so the board isn't memorised), and always shows at least 18 keys like
 // the other piano games, widening if the pair needs more.
 function buildBoard(lo, hi, offset) {
-  let start = lo - offset;
-  while (BLACK_KEYS.includes(start % 12)) start--;
-  let end = Math.max(hi + 2, start + 17);
-  while (BLACK_KEYS.includes(end % 12)) end++;
+  const start = lo - offset;
+  const end = Math.max(hi + 2, start + 17);
   const keys = [];
+  // If the board starts or ends on a black key, pad with a grey half-key so the edge looks finished.
+  if (BLACK_KEYS.includes(start % 12)) keys.push({ note: 'ghost-L', midi: null, isBlack: false, ghost: true });
   for (let m = start; m <= end; m++) keys.push({ note: audioName(m), midi: m, isBlack: BLACK_KEYS.includes(m % 12) });
+  if (BLACK_KEYS.includes(end % 12)) keys.push({ note: 'ghost-R', midi: null, isBlack: false, ghost: true });
   return keys;
 }
 function makeShellRounds(quality, n) {
@@ -469,7 +470,7 @@ function ShellDrill({ level, onBack, onWin, onRestart, bestRecord, inReview, onT
       <div data-testid="pair" style={{ color: '#fbbf24', fontSize: '40px', fontWeight: 900, lineHeight: 1 }}>{round.pair}</div>
       <div style={{ color: '#ccc', fontSize: '14px', marginTop: '8px' }}>Play the two notes of this pair on the keyboard.</div>
 
-      <div style={{ width: '100%', maxWidth: '420px', marginTop: '16px', overflowX: 'auto' }}>
+      <div style={{ width: '100%', maxWidth: '380px', marginTop: '16px' }}>
         <PianoBoard keys={round.keys} pressed={picked} successKeys={solved ? picked : []} wrongKey={wrongKey}
           onKey={press} disabled={solved} />
       </div>
