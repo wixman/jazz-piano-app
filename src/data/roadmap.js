@@ -7,10 +7,10 @@ export const roadmap = [
     levels: [
       { id: 'game-transpose', type: 'THEORY_GAME', gameKind: 'TRANSPOSE', label: 'TRANSPOSE THE PROGRESSION', color: COLORS.GOLD.bg, shadowColor: COLORS.GOLD.shadow },
       { id: 'game-substitution', type: 'THEORY_GAME', gameKind: 'SUBSTITUTION', label: 'SUBSTITUTION DRILL', color: COLORS.PURPLE.bg, shadowColor: COLORS.PURPLE.shadow },
-      { id: 'shell-m7', type: 'THEORY_GAME', gameKind: 'SHELL', shellQuality: 'm7', label: 'SHELL A/B · m7', color: COLORS.MINT.bg, shadowColor: COLORS.MINT.shadow },
-      { id: 'shell-7', type: 'THEORY_GAME', gameKind: 'SHELL', shellQuality: '7', label: 'SHELL A/B · 7', color: COLORS.GOLD.bg, shadowColor: COLORS.GOLD.shadow },
-      { id: 'shell-maj7', type: 'THEORY_GAME', gameKind: 'SHELL', shellQuality: 'maj7', label: 'SHELL A/B · maj7', color: COLORS.COOL_BLUE.bg, shadowColor: COLORS.COOL_BLUE.shadow },
-      { id: 'shell-mixed', type: 'THEORY_GAME', gameKind: 'SHELL', shellQuality: 'mixed', label: 'SHELL A/B · MIXED', color: COLORS.PURPLE.bg, shadowColor: COLORS.PURPLE.shadow }
+      { id: 'shell-m7', type: 'THEORY_GAME', gameKind: 'SHELL', shellQuality: 'm7', label: 'SHELL VOICINGS · m7', color: COLORS.MINT.bg, shadowColor: COLORS.MINT.shadow },
+      { id: 'shell-7', type: 'THEORY_GAME', gameKind: 'SHELL', shellQuality: '7', label: 'SHELL VOICINGS · 7', color: COLORS.GOLD.bg, shadowColor: COLORS.GOLD.shadow },
+      { id: 'shell-maj7', type: 'THEORY_GAME', gameKind: 'SHELL', shellQuality: 'maj7', label: 'SHELL VOICINGS · maj7', color: COLORS.COOL_BLUE.bg, shadowColor: COLORS.COOL_BLUE.shadow },
+      { id: 'shell-mixed', type: 'THEORY_GAME', gameKind: 'SHELL', shellQuality: 'mixed', label: 'SHELL VOICINGS · MIXED', color: COLORS.PURPLE.bg, shadowColor: COLORS.PURPLE.shadow }
     ]
   },
   {

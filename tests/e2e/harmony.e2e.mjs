@@ -216,25 +216,41 @@ await test('substitution: a wrong answer shows the explanation and adds 3s', asy
   await waitForBody('Not this time. (+3s)');
 });
 
-// The shell drill shows "Shell A" or "Shell B". A = 3-7 then 9-5; B = 7-3 then 5-9.
-async function shellLetter() {
-  const letter = await page.evaluate(() => {
-    const el = [...document.querySelectorAll('div')].find(d => d.children.length === 0 && /^Shell [AB]$/.test(d.textContent.trim()));
-    return el ? el.textContent.trim().slice(-1) : null;
+// Reads the current shell round: chord name (e.g. "Dm7") and pair (e.g. "5-9") from the screen.
+async function readShellRound() {
+  return page.evaluate(() => {
+    const chord = [...document.querySelectorAll('h2')].map(e => e.textContent.trim()).find(t => /^[A-G](b|#)?(m7|7|maj7)$/.test(t));
+    const pair = [...document.querySelectorAll('div')].filter(d => d.children.length === 0).map(d => d.textContent.trim()).find(t => /^\d-\d$/.test(t));
+    return { chord, pair };
   });
-  assert.ok(letter, 'a shell letter should be on screen');
-  return letter;
+}
+// The notes to play for a chord and pair, as pitch classes and MIDI notes in the keyboard range (C3-C5).
+const PC = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
+const QUAL = { m7: { 3: 3, 7: 10 }, '7': { 3: 4, 7: 10 }, maj7: { 3: 4, 7: 11 } };
+function expectedNotes({ chord, pair }) {
+  const rootName = chord.match(/^[A-G](b|#)?/)[0];
+  const quality = chord.slice(rootName.length);
+  const root = PC[rootName];
+  const deg = { 3: QUAL[quality][3], 5: 7, 7: QUAL[quality][7], 9: 2 };
+  const [x, y] = pair.split('-');
+  const first = (root + deg[x]) % 12;
+  const second = (root + deg[y]) % 12;
+  const lo = 48 + ((first - 48 % 12 + 12) % 12);
+  return [lo, lo + ((second - first + 12) % 12)];
 }
 
-await test('shell drill: a full set of random A/B voicings saves a record', async () => {
-  await openHarmonyGame('SHELL A/B · m7');
-  await waitForBody('Shell A/B · m7 · 1/10');
+await test('shell voicings: a full set of random pairs on the keyboard saves a record', async () => {
+  await openHarmonyGame('SHELL VOICINGS · m7');
+  await waitForBody('Shell voicings · m7 · 1/10');
   for (let i = 0; i < 10; i++) {
-    const letter = await shellLetter();
-    await clickButton(letter === 'A' ? '3-7' : '7-3', true);
-    await clickButton(letter === 'A' ? '9-5' : '5-9', true);
-    await waitForBody('PLAY AGAIN');
-    await clickButton(i === 9 ? 'SEE RESULT' : 'NEXT', true);
+    const round = await readShellRound();
+    assert.ok(round.chord && round.pair, `a chord and pair should be on screen, got ${JSON.stringify(round)}`);
+    const [lo, hi] = expectedNotes(round);
+    await page.click(`[data-midi="${lo}"]`);
+    await page.click(`[data-midi="${hi}"]`);
+    await waitForBody(`Shell voicings · m7 · ${i + 2}/10`).catch(async () => {
+      if (i !== 9) throw new Error(`round ${i + 1} did not advance`);
+    });
   }
   await waitForBody('CONFIRM');
   await clickButton('CONFIRM', true);
@@ -243,16 +259,17 @@ await test('shell drill: a full set of random A/B voicings saves a record', asyn
   assert.ok(records && records.includes('shell-m7'), 'record should be saved for shell-m7');
 });
 
-await test('shell drill: a wrong order is flagged, then the right one moves on', async () => {
-  await openHarmonyGame('SHELL A/B · 7');
-  await waitForBody('Shell A/B · 7 · 1/10');
-  const letter = await shellLetter();
-  await clickButton(letter === 'A' ? '7-3' : '3-7', true);
+await test('shell voicings: a wrong pair is flagged and adds 3s, then the right one scores', async () => {
+  await openHarmonyGame('SHELL VOICINGS · 7');
+  await waitForBody('Shell voicings · 7 · 1/10');
+  const round = await readShellRound();
+  const [lo, hi] = expectedNotes(round);
+  await page.click(`[data-midi="${lo}"]`);
+  await page.click(`[data-midi="${lo + 1}"]`);
   await waitForBody('Not that one');
-  await clickButton(letter === 'A' ? '3-7' : '7-3', true);
-  await waitForBody('Right hand');
-  await clickButton(letter === 'A' ? '9-5' : '5-9', true);
-  await waitForBody('PLAY AGAIN');
+  await page.click(`[data-midi="${lo}"]`);
+  await page.click(`[data-midi="${hi}"]`);
+  await waitForBody('Shell voicings · 7 · 2/10');
 });
 
 await test('no uncaught page errors during the session', async () => {

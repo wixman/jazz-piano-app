@@ -99,27 +99,20 @@ const makeRounds = n => Array.from({ length: n }, () => {
   return { prog, key };
 });
 
-// ---------- Shell voicings (A/B) ----------
-// A = 3rd on the bottom (3-7) with 9-5 on top; B reverses both pairs (7-3 and 5-9).
+// ---------- Shell voicings (pairs) ----------
+// The four pairs: 3-7 and 7-3 (left hand), 9-5 and 5-9 (right hand).
+const SHELL_PAIRS = ['3-7', '7-3', '9-5', '5-9'];
+const KEY_LOW = 48; // C3
+const KEY_HIGH = 72; // C5
+const BLACK_KEYS = [1, 3, 6, 8, 10];
 const displayName = m => NAMES[m % 12] + (Math.floor(m / 12) - 1);
 const audioName = m => SHARP_NAMES[m % 12] + (Math.floor(m / 12) - 1);
-const noteAtOrAbove = (pc, low) => { let m = low; while (m % 12 !== pc) m++; return m; };
-// Two notes: `first` then `second` a bit higher, kept inside [low, high].
-function placePair(pcFirst, pcSecond, low, high) {
-  let a = noteAtOrAbove(pcFirst, low);
-  let b = a + ((pcSecond - pcFirst + 12) % 12);
-  if (b > high) { a -= 12; b -= 12; }
-  return [a, b];
-}
-function shellVoicing(root, q, letter) {
+// Pitch classes of a pair for a chord, e.g. Dm7 and "5-9" -> A then E.
+function pairPitchClasses(root, q, pair) {
   const Q = SHELL_QUALITIES[q];
-  const third = (root + Q.third) % 12;
-  const seventh = (root + Q.seventh) % 12;
-  const ninth = (root + 2) % 12;
-  const fifth = (root + 7) % 12;
-  const lhOrder = letter === 'A' ? [third, seventh] : [seventh, third];
-  const rhOrder = letter === 'A' ? [ninth, fifth] : [fifth, ninth];
-  return { lh: placePair(lhOrder[0], lhOrder[1], 40, 64), rh: placePair(rhOrder[0], rhOrder[1], 55, 72) };
+  const deg = { '3': Q.third, '5': 7, '7': Q.seventh, '9': 2 };
+  const [x, y] = pair.split('-');
+  return { first: (root + deg[x]) % 12, second: (root + deg[y]) % 12 };
 }
 function makeShellRounds(quality, n) {
   const qualities = ['m7', '7', 'maj7'];
@@ -129,8 +122,9 @@ function makeShellRounds(quality, n) {
     do { root = Math.floor(Math.random() * 12); } while (root === lastRoot);
     lastRoot = root;
     const q = quality === 'mixed' ? qualities[Math.floor(Math.random() * qualities.length)] : quality;
-    const letter = Math.random() < 0.5 ? 'A' : 'B';
-    return { root, q, letter, ...shellVoicing(root, q, letter) };
+    const pair = SHELL_PAIRS[Math.floor(Math.random() * SHELL_PAIRS.length)];
+    const { first, second } = pairPitchClasses(root, q, pair);
+    return { root, q, pair, first, interval: (second - first + 12) % 12, chordName: NAMES[root] + SHELL_QUALITIES[q].symbol };
   });
 }
 
@@ -384,11 +378,12 @@ function SubstitutionDrill({ level, onBack, onWin, onRestart, bestRecord, inRevi
 }
 
 function ShellDrill({ level, onBack, onWin, onRestart, bestRecord, inReview, onToggleReview }) {
-  const { sampler, isLoaded, loadError } = usePianoAudio();
+  const { sampler, loadError } = usePianoAudio();
   const [rounds] = useState(() => makeShellRounds(level.shellQuality || 'mixed', SHELL_ROUNDS));
   const [r, setR] = useState(0);
-  const [stage, setStage] = useState('lh'); // 'lh' -> 'rh' -> 'done'
-  const [wrong, setWrong] = useState(null);
+  const [picked, setPicked] = useState([]);
+  const [solved, setSolved] = useState(false);
+  const [wrong, setWrong] = useState(false);
   const [roundMissed, setRoundMissed] = useState(false);
   const [perfect, setPerfect] = useState(0);
   const [mistakes, setMistakes] = useState(0);
@@ -397,47 +392,49 @@ function ShellDrill({ level, onBack, onWin, onRestart, bestRecord, inReview, onT
   const [time, setTime] = useTimer(!complete);
 
   const round = rounds[r];
-  const lhAnswer = round.letter === 'A' ? '3-7' : '7-3';
-  const rhAnswer = round.letter === 'A' ? '9-5' : '5-9';
-  const expected = stage === 'lh' ? lhAnswer : rhAnswer;
-  const chordName = NAMES[round.root] + SHELL_QUALITIES[round.q].symbol;
   const qualityLabel = level.shellQuality === 'mixed' ? 'mixed' : SHELL_QUALITIES[level.shellQuality].symbol;
-  const progress = (r * 2 + (stage === 'lh' ? 0 : stage === 'rh' ? 1 : 2)) / (rounds.length * 2);
+  const progress = (r + (solved ? 1 : 0)) / rounds.length;
+  const whites = [];
+  for (let m = KEY_LOW; m <= KEY_HIGH; m++) if (!BLACK_KEYS.includes(m % 12)) whites.push(m);
 
-  const playChord = async () => {
-    await Tone.start();
-    sampler.releaseAll();
-    sampler.triggerAttackRelease([...round.lh, ...round.rh].map(audioName), '1n', Tone.now());
-  };
-
-  const choose = choice => {
-    if (stage === 'done') return;
-    if (choice === expected) {
-      flashWith('correct');
-      setWrong(null);
-      if (stage === 'lh') setStage('rh');
-      else {
-        setStage('done');
-        if (!roundMissed) setPerfect(p => p + 1);
-        playChord();
-      }
-    } else {
-      flashWith('wrong');
-      setWrong(choice);
-      setRoundMissed(true);
-      setMistakes(m => m + 1);
-      setTime(t => t + 3);
-    }
-  };
-
-  const next = () => {
+  const advance = () => {
     if (r + 1 < rounds.length) {
       setR(r + 1);
-      setStage('lh');
-      setWrong(null);
+      setPicked([]);
+      setSolved(false);
+      setWrong(false);
       setRoundMissed(false);
     } else {
       setComplete(true);
+    }
+  };
+
+  const press = m => {
+    if (solved || complete) return;
+    Tone.start();
+    sampler.triggerAttackRelease(audioName(m), '8n');
+    const next = [...picked, m];
+    if (next.length < 2) { setPicked(next); return; }
+    const lo = Math.min(...next);
+    const hi = Math.max(...next);
+    const d = hi - lo;
+    const ok = lo % 12 === round.first && (d === round.interval || d === round.interval + 12);
+    if (ok) {
+      flashWith('correct');
+      setSolved(true);
+      setWrong(false);
+      setPicked([lo, hi]);
+      if (!roundMissed) setPerfect(p => p + 1);
+      sampler.releaseAll();
+      sampler.triggerAttackRelease([audioName(lo), audioName(hi)], '2n', Tone.now());
+      setTimeout(advance, 1000);
+    } else {
+      flashWith('wrong');
+      setWrong(true);
+      setRoundMissed(true);
+      setMistakes(x => x + 1);
+      setTime(t => t + 3);
+      setPicked([]);
     }
   };
 
@@ -446,43 +443,49 @@ function ShellDrill({ level, onBack, onWin, onRestart, bestRecord, inReview, onT
       stars={computeStars(time, mistakes, rounds.length * 2, 4)} onConfirm={s => onWin(level.id, time, s)} />;
   }
 
-  const options = stage === 'lh' ? ['3-7', '7-3'] : ['9-5', '5-9'];
+  const lo = solved ? picked[0] : null;
+  const hi = solved ? picked[1] : null;
+  const pressedHighlight = m => {
+    if (solved) return m === lo || m === hi ? '#10b981' : null;
+    return picked.includes(m) ? '#fbbf24' : null;
+  };
 
   return (
     <GameFrame flash={flash} shake={flash === 'wrong'} time={time} onBack={onBack} onRestart={onRestart}
       inReview={inReview} onToggleReview={onToggleReview} progress={progress}
-      hint={`Shell A/B · ${qualityLabel} · ${r + 1}/${rounds.length}`}>
-      <div style={{ color: '#888', fontSize: '13px', margin: '6px 0 4px' }}>Perfect {perfect}/{r + (stage === 'done' ? 1 : 0)}</div>
-      <div style={{ color: coolBlue, fontWeight: 900, letterSpacing: '2px', fontSize: '13px', textTransform: 'uppercase' }}>Shell {round.letter}</div>
-      <h2 style={{ fontSize: '48px', fontWeight: 900, margin: '6px 0 14px' }}>{chordName}</h2>
+      hint={`Shell voicings · ${qualityLabel} · ${r + 1}/${rounds.length}`}>
+      <div style={{ color: '#888', fontSize: '13px', margin: '6px 0 4px' }}>Perfect {perfect}/{r + (solved ? 1 : 0)}</div>
+      <h2 style={{ fontSize: '48px', fontWeight: 900, margin: '4px 0 6px' }}>{round.chordName}</h2>
+      <div data-testid="pair" style={{ color: '#fbbf24', fontSize: '40px', fontWeight: 900, lineHeight: 1 }}>{round.pair}</div>
+      <div style={{ color: '#ccc', fontSize: '14px', marginTop: '8px' }}>Play the two notes of this pair on the keyboard.</div>
 
-      {stage !== 'done' ? (
-        <>
-          <div style={{ fontSize: '16px', color: '#ccc', marginBottom: '14px' }}>
-            {stage === 'lh' ? 'Left hand: order of the bottom two notes?' : 'Right hand: order of the top two notes?'}
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', width: '100%', maxWidth: '340px' }}>
-            {options.map(opt => <button key={opt} onClick={() => choose(opt)} style={choiceStyle(wrong === opt ? 'wrong' : null)}>{opt}</button>)}
-          </div>
-          {wrong && <div style={{ color: '#ef4444', marginTop: '14px', fontSize: '14px' }}>Not that one. (+3s)</div>}
-        </>
-      ) : (
-        <div style={{ maxWidth: '340px' }}>
-          <div style={{ color: '#10b981', fontWeight: 900, fontSize: '18px', marginBottom: '10px' }}>Left {lhAnswer} · Right {rhAnswer}</div>
-          <div style={{ color: '#ccc', marginBottom: '4px' }}>Bottom: {round.lh.map(displayName).join(' · ')}</div>
-          <div style={{ color: '#ccc' }}>Top: {round.rh.map(displayName).join(' · ')}</div>
-          <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', marginTop: '18px' }}>
-            <button onClick={playChord} disabled={!isLoaded} style={{ padding: '14px 22px', borderRadius: '12px', border: 'none', backgroundColor: '#333', color: '#fff', fontWeight: 900, boxShadow: '0 5px 0 #111', cursor: isLoaded ? 'pointer' : 'default' }}>▶ PLAY AGAIN</button>
-          </div>
-          <button onClick={next} style={actionStyle}>{r + 1 === rounds.length ? 'SEE RESULT' : 'NEXT'}</button>
-        </div>
-      )}
-      {loadError && <div style={{ color: '#ef4444', marginTop: '14px', fontSize: '13px' }}>Piano sounds couldn't load. Check your internet connection and reopen the game.</div>}
+      <div style={{ position: 'relative', display: 'flex', width: '100%', maxWidth: '400px', height: '150px', marginTop: '18px' }}>
+        {whites.map(m => (
+          <div key={m} data-midi={m} onClick={() => press(m)} style={{ flex: 1, boxSizing: 'border-box', border: '1px solid #555', borderRadius: '0 0 6px 6px',
+            backgroundColor: pressedHighlight(m) || '#f5f5f5', cursor: 'pointer' }} />
+        ))}
+        {Array.from({ length: KEY_HIGH - KEY_LOW + 1 }, (_, k) => KEY_LOW + k)
+          .filter(m => BLACK_KEYS.includes(m % 12))
+          .map(m => {
+            const leftWhite = whites.indexOf(m - 1);
+            const left = `calc(${((leftWhite + 1) * 100) / whites.length}% - 8px)`;
+            return (
+              <div key={m} data-midi={m} onClick={() => press(m)} style={{ position: 'absolute', top: 0, left, width: '16px', height: '62%', zIndex: 1,
+                borderRadius: '0 0 4px 4px', backgroundColor: pressedHighlight(m) || '#111', cursor: 'pointer', boxSizing: 'border-box' }} />
+            );
+          })}
+      </div>
+
+      <div style={{ minHeight: '40px', marginTop: '14px', fontSize: '16px', fontWeight: 900 }}>
+        {solved && <span style={{ color: '#10b981' }}>{displayName(lo)} · {displayName(hi)}</span>}
+        {!solved && wrong && <span style={{ color: '#ef4444' }}>Not that one. (+3s)</span>}
+      </div>
+      {loadError && <div style={{ color: '#ef4444', marginTop: '8px', fontSize: '13px' }}>Piano sounds couldn't load. Check your internet connection and reopen the game.</div>}
     </GameFrame>
   );
 }
 
-// Harmony games: transposition, substitution, and shell A/B drills.
+// Harmony games: transposition, substitution, and shell voicing drills.
 export default function TheoryGame(props) {
   if (props.level?.gameKind === 'SUBSTITUTION') return <SubstitutionDrill {...props} />;
   if (props.level?.gameKind === 'SHELL') return <ShellDrill {...props} />;
