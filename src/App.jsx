@@ -417,7 +417,7 @@ export default function App() {
       return;
     }
     if (level.type === "PROGRESSION_QUIZ") {
-      const keys = [...CIRCLE_OF_FIFTHS].sort(() => Math.random() - 0.5).slice(0, 6);
+      const keys = [...CIRCLE_OF_FIFTHS].sort(() => Math.random() - 0.5).slice(0, 4);
       finalLevel.chords = keys.map(key => ({
         key: key,
         name: `${level.isMinor ? 'MINOR' : 'MAJOR'} 2-5-1 IN ${key}`,
@@ -461,7 +461,7 @@ export default function App() {
         finalLevel.isSequential = id.includes('scale') || id.includes('minor') || id.includes('mode');
         finalLevel.isMelodicMinor = level.isMelodic;
         finalLevel.formula = HINTS[level.formulaKey];
-        finalLevel.chords = [...CIRCLE_OF_FIFTHS].sort(() => Math.random() - 0.5).slice(0, 7).map(key => ({
+        finalLevel.chords = [...CIRCLE_OF_FIFTHS].sort(() => Math.random() - 0.5).slice(0, level.id.startsWith('mode_') ? 5 : 7).map(key => ({
           name: `${key}\n${level.label.split(' ')[0]}`,
           notes: buildScale(key, FORMULAS[level.formulaKey]),
           descendingNotes: level.isMelodic ? buildScale(key, FORMULAS.MEL_MINOR_DN) : [],

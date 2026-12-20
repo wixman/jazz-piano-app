@@ -350,7 +350,7 @@ const SHELL_DRILL_QUALITIES = {
   '7': { symbol: '7', third: 4, seventh: 10 },
   maj7: { symbol: 'maj7', third: 4, seventh: 11 },
 };
-export const generateShellDrill = (quality = 'mixed', n = 10) => {
+export const generateShellDrill = (quality = 'mixed', n = 6) => {
   const keys = Object.keys(SHELL_DRILL_QUALITIES);
   const pairs = ['3-7', '7-3', '9-5', '5-9'];
   let lastRoot = null;
@@ -437,7 +437,7 @@ export const generateMinorGuideTones = (pattern = 'A') => {
 // through a 2-5-1. Rings with the root on success (bass set by buildVoicingLesson).
 export const generateGuideTones9 = (pattern = 'A') => {
   const seq = [];
-  shuffle(CYCLE_OF_FOURTHS).slice(0, 6).forEach(key => {
+  shuffle(CYCLE_OF_FOURTHS).slice(0, 3).forEach(key => {
     const ii = getIntervalNote(key, 2);
     const v = getIntervalNote(key, 7);
     const forms = pattern === 'A'
@@ -545,7 +545,7 @@ const NINTH_FORMS = [
 ];
 
 export const generateNinthBlitz = () =>
-  Array.from({ length: 15 }, () => {
+  Array.from({ length: 10 }, () => {
     const form = pick(NINTH_FORMS);
     return buildVoicingLesson(pick(BASE_NOTES), form.q, form.degs, form.suffix);
   });
@@ -560,7 +560,7 @@ const COLOR_FORMS = [
 ];
 
 export const generateColorBlitz = () =>
-  Array.from({ length: 15 }, () => {
+  Array.from({ length: 10 }, () => {
     const form = pick(COLOR_FORMS);
     return buildVoicingLesson(pick(BASE_NOTES), form.q, form.degs, form.suffix);
   });
@@ -613,7 +613,7 @@ export const generateDiatonic7ths = () => {
 // I = A form. Notes barely move between chords. ~8 random keys keeps it short.
 export const generateRootless251 = () => {
   const seq = [];
-  shuffle(CYCLE_OF_FOURTHS).slice(0, 4).forEach(key => {
+  shuffle(CYCLE_OF_FOURTHS).slice(0, 3).forEach(key => {
     const ii = getIntervalNote(key, 2);
     const v = getIntervalNote(key, 7);
     seq.push(buildVoicingLesson(ii, 'min', ['3', '5', '7', '9'], 'm9', 'ii'));

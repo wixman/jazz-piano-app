@@ -270,7 +270,7 @@ async function roundNotes(round) {
 
 await test('shell voicings: a full set of random pairs on the piano saves a record', async () => {
   await openHarmonyGame('SHELL VOICINGS · m7');
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 6; i++) {
     const round = await readShellRound();
     assert.ok(round.chord && round.pair, `a chord and pair should be on screen, got ${JSON.stringify(round)}`);
     const { lo, hi } = await roundNotes(round);
