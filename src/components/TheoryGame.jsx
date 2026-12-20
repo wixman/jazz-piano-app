@@ -216,7 +216,7 @@ function TranspositionGame({ level, onBack, onWin, onRestart, bestRecord, inRevi
 }
 
 // Concept blurb with audio examples, shown from the substitution question.
-function ConceptPanel({ concept, onPlay, isLoaded, loadError, onBack }) {
+function ConceptPanel({ concept, onPlay, isLoaded, loadError, playStatus, onBack }) {
   const playButton = (label, chords) => (
     <button onClick={() => onPlay(chords)} disabled={!isLoaded}
       style={{ padding: '12px 16px', borderRadius: '12px', border: 'none', boxShadow: '0 5px 0 #111', backgroundColor: '#333', color: '#fff', fontWeight: 900, fontSize: '15px', textAlign: 'left', cursor: isLoaded ? 'pointer' : 'default' }}>
@@ -233,6 +233,7 @@ function ConceptPanel({ concept, onPlay, isLoaded, loadError, onBack }) {
         </div>
       )}
       <div style={{ color: loadError ? '#ef4444' : '#888', fontSize: '12px', marginBottom: '8px' }}>{loadError ? "Piano sounds couldn't load. Check your internet connection and reopen the game." : isLoaded ? 'Listen: the voices move smoothly from chord to chord' : 'Loading piano…'}</div>
+      {playStatus && <div style={{ color: '#fbbf24', fontSize: '12px', marginBottom: '10px' }}>{playStatus}</div>}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginBottom: '22px' }}>
         {concept.examples.map(ex => {
           const steps = [];
@@ -280,12 +281,19 @@ function SubstitutionDrill({ level, onBack, onWin, onRestart, bestRecord, inRevi
     else { setI(i + 1); setPicked(null); setLearning(false); }
   };
 
+  const [playStatus, setPlayStatus] = useState(null);
   const playExample = async symbols => {
-    await Tone.start();
-    sampler.releaseAll();
-    const now = Tone.now();
-    voiceLead(symbols).forEach((voicing, idx) =>
-      sampler.triggerAttackRelease(voicing.map(noteName), 1.3, now + idx * 1.5));
+    if (!isLoaded) { setPlayStatus('Piano is still loading. Try again in a moment.'); return; }
+    try {
+      await Tone.start();
+      sampler.releaseAll();
+      const now = Tone.now();
+      voiceLead(symbols).forEach((voicing, idx) =>
+        sampler.triggerAttackRelease(voicing.map(noteName), 1.3, now + idx * 1.5));
+      setPlayStatus('Playing… if you hear nothing, check the phone is not on silent.');
+    } catch (err) {
+      setPlayStatus(`Sound could not start (${err.message || 'unknown error'}).`);
+    }
   };
 
   if (complete) {
@@ -300,7 +308,7 @@ function SubstitutionDrill({ level, onBack, onWin, onRestart, bestRecord, inRevi
       <div style={{ color: '#888', fontSize: '13px', marginTop: '6px', marginBottom: '10px' }}>Score {score}</div>
 
       {learning ? (
-        <ConceptPanel concept={q.concept} onPlay={playExample} isLoaded={isLoaded} loadError={loadError} onBack={() => setLearning(false)} />
+        <ConceptPanel concept={q.concept} onPlay={playExample} isLoaded={isLoaded} loadError={loadError} playStatus={playStatus} onBack={() => setLearning(false)} />
       ) : (
         <>
           <h2 style={{ fontSize: '26px', margin: '6px 0 12px', lineHeight: 1.25, maxWidth: '340px' }}>{q.q}</h2>

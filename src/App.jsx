@@ -324,6 +324,20 @@ export default function App() {
       @keyframes fabFloat { 0%,100% { box-shadow: 0 0 18px rgba(56,189,248,0.55); } 50% { box-shadow: 0 0 28px rgba(124,58,237,0.75); } }
       /* Frosted glass bottom nav */
       .nav-glass { background: rgba(12,12,20,0.72); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-top: 1px solid rgba(255,255,255,0.06); box-shadow: 0 -8px 30px rgba(0,0,0,0.5); }
+      /* BRAND: one palette for the whole app */
+      :root { --brand-cyan: #38bdf8; --brand-violet: #7c3aed; --brand-pink: #f472b6; --brand-gold: #fbbf24; }
+      .wm-header { width: 100%; padding: 46px 20px 22px; text-align: center; }
+      .wm-header-compact { padding: 40px 20px 4px; }
+      .wm-jazz { font-size: 118px; font-weight: 900; line-height: 0.86; letter-spacing: -0.04em;
+        background: linear-gradient(115deg, var(--brand-cyan) 10%, var(--brand-violet) 55%, var(--brand-pink) 95%);
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+        filter: drop-shadow(0 0 22px rgba(56,189,248,0.35)); }
+      .wm-bastard { font-size: 38px; font-weight: 900; letter-spacing: 0.3em; color: #fff; margin-top: 8px; text-indent: 0.3em;
+        text-shadow: 0 0 18px rgba(255,255,255,0.18); }
+      .wm-tag { display: inline-block; margin-top: 12px; padding: 5px 12px; border-radius: 999px; font-size: 9px; font-weight: 900; letter-spacing: 0.3em;
+        color: var(--brand-gold); border: 1px solid rgba(251,191,36,0.35); background: rgba(251,191,36,0.06); }
+      .wm-compact { font-size: 22px; font-weight: 900; letter-spacing: 0.3em; color: #fff; text-indent: 0.3em; }
+      .wm-jazz-compact { background: linear-gradient(115deg, var(--brand-cyan), var(--brand-violet) 60%, var(--brand-pink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
       /* Glowing centre tab (Review, the home screen) */
       .nav-core { display: flex; align-items: center; justify-content: center; width: 60px; height: 60px; margin-top: -32px; border-radius: 22px; font-size: 26px;
         background: linear-gradient(145deg, #fbbf24, #f472b6 60%, #7c3aed); border: 1px solid rgba(255,255,255,0.2); animation: fabFloat 3s ease-in-out infinite; }
@@ -555,17 +569,17 @@ export default function App() {
           </div>
 
           {/* JAZZ BASTARD LOGO */}
-          <header style={{ width: '100%', padding: mainTab === 'REVIEW' ? '40px 20px 4px' : '50px 20px 20px', textAlign: 'center' }}>
+          {/* WORDMARK: big on the Roadmap, a single line on the Review tab */}
+          <header className={mainTab === 'REVIEW' ? 'wm-header wm-header-compact' : 'wm-header'}>
             {mainTab === 'REVIEW' ? (
-              <div className="logo-glow" style={{ color: '#38bdf8', fontSize: '24px', fontWeight: 900, letterSpacing: '8px' }}>JAZZ BASTARD</div>
-            ) : (<>
-            <div className="logo-glow" style={{ color: "#38bdf8", width: '100%', display: 'flex', justifyContent: 'space-between', marginBottom: '-10px' }}>
-              {["J","A","Z","Z"].map((l, i) => <span key={i} style={{ fontSize: '110px', fontWeight: 900, lineHeight: 0.8, letterSpacing: '-0.08em' }}>{l}</span>)}
-            </div>
-            <div className="logo-glow" style={{ color: "#fff", padding: '15px 5px 0', width: '100%', display: 'flex', justifyContent: 'space-between' }}>
-              {["B","A","S","T","A","R","D"].map((l, i) => <span key={i} style={{ fontSize: '42px', fontWeight: 900, lineHeight: 1 }}>{l}</span>)}
-            </div>
-            </>)}
+              <div className="wm-compact"><span className="wm-jazz-compact">JAZZ</span> BASTARD</div>
+            ) : (
+              <>
+                <div className="wm-jazz">JAZZ</div>
+                <div className="wm-bastard">BASTARD</div>
+                <div className="wm-tag">PIANO · HARMONY · EAR</div>
+              </>
+            )}
           </header>
 
           {/* MAIN TAB CONTENT */}
