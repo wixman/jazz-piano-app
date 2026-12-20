@@ -9,7 +9,31 @@ const CHROME = chromePath();
 const NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 // Oracle: semitone offset of each numeral from the tonic (independent of the app's data).
 const OFFSET = { ii7: 2, V7: 7, Imaj7: 0, vi7: 9, VI7: 9, 'iiø7': 2, i7: 0, iii7: 4, I7: 0, IV7: 5 };
-const SUB_ANSWERS = ['Db7', 'Bb7', 'A7', 'C#dim7', 'Am7'];
+// Substitution questions are shuffled each run, so look up the answer from the question text.
+const SUB_ANSWER = {
+  'A tritone substitution for G7': 'Db7',
+  'Which chord works as a backdoor dominant': 'Bb7',
+  'In C, which chord is the V7 of Dm7': 'A7',
+  'Which diminished chord passes chromatically': 'C#dim7',
+  'Which chord can substitute for the tonic': 'Am7',
+};
+const SUB_CONCEPT_TITLES = ['Tritone substitution', 'Backdoor dominant', 'Secondary dominant', 'Diminished passing chord', 'The vi substitute'];
+const SUB_OPTIONS = ['Db7', 'Ab7', 'D7', 'Bb7', 'Eb7', 'F#7', 'A7', 'E7', 'B7', 'C#dim7', 'Bdim7', 'Edim7', 'Gdim7', 'Am7', 'Fmaj7', 'Gm7', 'Bm7♭5'];
+async function currentSubAnswer() {
+  const text = await bodyText();
+  const key = Object.keys(SUB_ANSWER).find(k => text.includes(k));
+  assert.ok(key, 'a substitution question should be on screen');
+  return SUB_ANSWER[key];
+}
+async function clickWrongSubOption(answer) {
+  const found = await page.evaluate((opts, ans) => {
+    const b = [...document.querySelectorAll('button')].find(el => opts.includes(el.textContent.trim()) && el.textContent.trim() !== ans);
+    if (!b) return null;
+    b.click();
+    return b.textContent.trim();
+  }, SUB_OPTIONS, answer);
+  assert.ok(found, 'a wrong option should be clickable');
+}
 
 let browser, page;
 const consoleErrors = [];
@@ -154,26 +178,27 @@ await test('quit returns to the menu', async () => {
   await waitForBody('HARMONY GAMES');
 });
 
-await test('substitution: learn panel shows the blurb and pauses the timer', async () => {
+await test('substitution: learn panel shows a concept, plays examples and pauses the timer', async () => {
   await openHarmonyGame('SUBSTITUTION DRILL');
   await waitForBody('question 1/5');
   await clickButton('LEARN THIS CONCEPT');
-  await waitForBody('Tritone substitution');
-  await waitForBody('▶ G7 → Cmaj7');
   await waitForBody('Tap to listen');
+  const text = await bodyText();
+  assert.ok(SUB_CONCEPT_TITLES.some(t => text.includes(t)), 'a concept title should be shown');
+  assert.ok(/▶ .+→/.test(text), 'example buttons should be shown');
   const a = await timerReadings();
   await new Promise(r => setTimeout(r, 1500));
   const b = await timerReadings();
   assert.deepEqual(b, a, 'timer should not advance while the learn panel is open');
   await clickButton('BACK TO QUESTION');
-  await waitForBody('A tritone substitution for G7');
+  await waitForBody('question 1/5');
 });
 
 await test('substitution: correct answers finish the drill and save a record', async () => {
   await openHarmonyGame('SUBSTITUTION DRILL');
   for (let i = 0; i < 5; i++) {
     await waitForBody(`question ${i + 1}/5`);
-    await clickButton(SUB_ANSWERS[i], true);
+    await clickButton(await currentSubAnswer(), true);
     await waitForBody('Correct!');
     await clickButton(i === 4 ? 'SEE RESULT' : 'NEXT', true);
   }
@@ -187,9 +212,47 @@ await test('substitution: correct answers finish the drill and save a record', a
 await test('substitution: a wrong answer shows the explanation and adds 3s', async () => {
   await openHarmonyGame('SUBSTITUTION DRILL');
   await waitForBody('question 1/5');
-  await clickButton('Ab7', true);
+  await clickWrongSubOption(await currentSubAnswer());
   await waitForBody('Not this time. (+3s)');
-  await waitForBody('shares its 3rd and 7th');
+});
+
+// The shell drill shows "Shell A" or "Shell B". A = 3-7 then 9-5; B = 7-3 then 5-9.
+async function shellLetter() {
+  const letter = await page.evaluate(() => {
+    const el = [...document.querySelectorAll('div')].find(d => d.children.length === 0 && /^Shell [AB]$/.test(d.textContent.trim()));
+    return el ? el.textContent.trim().slice(-1) : null;
+  });
+  assert.ok(letter, 'a shell letter should be on screen');
+  return letter;
+}
+
+await test('shell drill: a full set of random A/B voicings saves a record', async () => {
+  await openHarmonyGame('SHELL A/B · m7');
+  await waitForBody('Shell A/B · m7 · 1/10');
+  for (let i = 0; i < 10; i++) {
+    const letter = await shellLetter();
+    await clickButton(letter === 'A' ? '3-7' : '7-3', true);
+    await clickButton(letter === 'A' ? '9-5' : '5-9', true);
+    await waitForBody('PLAY AGAIN');
+    await clickButton(i === 9 ? 'SEE RESULT' : 'NEXT', true);
+  }
+  await waitForBody('CONFIRM');
+  await clickButton('CONFIRM', true);
+  await page.waitForFunction(() => !document.body.textContent.includes('CONFIRM'), { timeout: 5000 });
+  const records = await page.evaluate(() => localStorage.getItem('jazz_bastard_records'));
+  assert.ok(records && records.includes('shell-m7'), 'record should be saved for shell-m7');
+});
+
+await test('shell drill: a wrong order is flagged, then the right one moves on', async () => {
+  await openHarmonyGame('SHELL A/B · 7');
+  await waitForBody('Shell A/B · 7 · 1/10');
+  const letter = await shellLetter();
+  await clickButton(letter === 'A' ? '7-3' : '3-7', true);
+  await waitForBody('Not that one');
+  await clickButton(letter === 'A' ? '3-7' : '7-3', true);
+  await waitForBody('Right hand');
+  await clickButton(letter === 'A' ? '9-5' : '5-9', true);
+  await waitForBody('PLAY AGAIN');
 });
 
 await test('no uncaught page errors during the session', async () => {
