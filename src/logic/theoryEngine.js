@@ -343,6 +343,32 @@ export const generateShellBlitz = () => {
   });
 };
 
+// Shell drill: a chord name and a pair ("3-7", "7-3", "9-5", "5-9"). The piano game
+// checks the two notes in pair order, so the pair's notes are the chord's notes.
+const SHELL_DRILL_QUALITIES = {
+  m7: { symbol: 'm7', third: 3, seventh: 10 },
+  '7': { symbol: '7', third: 4, seventh: 10 },
+  maj7: { symbol: 'maj7', third: 4, seventh: 11 },
+};
+export const generateShellDrill = (quality = 'mixed', n = 10) => {
+  const keys = Object.keys(SHELL_DRILL_QUALITIES);
+  const pairs = ['3-7', '7-3', '9-5', '5-9'];
+  let lastRoot = null;
+  return Array.from({ length: n }, () => {
+    let root;
+    do { root = BASE_NOTES[Math.floor(Math.random() * 12)]; } while (root === lastRoot);
+    lastRoot = root;
+    const q = SHELL_DRILL_QUALITIES[quality === 'mixed' ? keys[Math.floor(Math.random() * keys.length)] : quality];
+    const pair = pairs[Math.floor(Math.random() * pairs.length)];
+    const semis = { 3: q.third, 7: q.seventh, 5: 7, 9: 2 };
+    const [x, y] = pair.split('-').map(Number);
+    const notes = [getIntervalNote(root, semis[x]), getIntervalNote(root, semis[y])];
+    // Left-hand pairs (3, 7) sit around C3, right-hand pairs (9, 5) around C4.
+    const octave = x === 3 || x === 7 ? '3' : '4';
+    return { name: `${root}${q.symbol}`, notes, startNote: `${notes[0]}${octave}`, hint: pair };
+  });
+};
+
 // --- VOICING LAB GENERATORS ---
 
 const CYCLE_OF_FOURTHS = ["C", "F", "Bb", "Eb", "Ab", "Db", "Gb", "B", "E", "A", "D", "G"];

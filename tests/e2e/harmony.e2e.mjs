@@ -216,63 +216,70 @@ await test('substitution: a wrong answer shows the explanation and adds 3s', asy
   await waitForBody('Not this time. (+3s)');
 });
 
-// Reads the current shell round: chord name (e.g. "Dm7") and pair (e.g. "5-9") from the screen.
+// The shell drill runs on the piano game now. The chord name is the big heading and the
+// pair is the hint line under it. Keys carry their note name in data-note (e.g. "F#3").
 async function readShellRound() {
+  // The piano view mounts after a short delay, so wait for the chord heading first.
+  await page.waitForFunction(() => [...document.querySelectorAll('h2')].some(e => /^[A-G](b|#)?(m7|7|maj7)$/.test(e.textContent.trim())), { timeout: 5000 });
   return page.evaluate(() => {
     const chord = [...document.querySelectorAll('h2')].map(e => e.textContent.trim()).find(t => /^[A-G](b|#)?(m7|7|maj7)$/.test(t));
-    const pair = [...document.querySelectorAll('div')].filter(d => d.children.length === 0).map(d => d.textContent.trim()).find(t => /^\d-\d$/.test(t));
+    const pair = [...document.querySelectorAll('*')].filter(d => d.children.length === 0).map(d => d.textContent.trim()).find(t => /^\d-\d$/.test(t));
     return { chord, pair };
   });
 }
-// The two notes to play, found on the board the game is showing: the lower note is the
-// pair's first pitch class, and the upper note is the interval above it.
 const PC = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
 const QUAL = { m7: { 3: 3, 7: 10 }, '7': { 3: 4, 7: 10 }, maj7: { 3: 4, 7: 11 } };
-async function boardNotes(round) {
-  const midis = await page.$$eval('[data-midi]', els => els.map(e => Number(e.getAttribute('data-midi'))));
+const noteMidi = n => (Number(n.match(/\d+$/)[0]) + 1) * 12 + PC[n.replace(/\d+$/, '')];
+// The two notes to play for the round, plus the key just below the lower one (a wrong note).
+async function roundNotes(round) {
+  const names = await page.$$eval('[data-note]', els => els.map(e => e.getAttribute('data-note')).filter(n => /^[A-G]#?\d+$/.test(n)));
   const rootName = round.chord.match(/^[A-G](b|#)?/)[0];
   const quality = round.chord.slice(rootName.length);
   const root = PC[rootName];
   const deg = { 3: QUAL[quality][3], 5: 7, 7: QUAL[quality][7], 9: 2 };
   const [x, y] = round.pair.split('-');
-  const first = (root + deg[x]) % 12;
-  const second = (root + deg[y]) % 12;
-  const lo = Math.min(...midis.filter(m => m % 12 === first));
-  assert.ok(Number.isFinite(lo), 'the board should show the lower note of the pair');
-  return [lo, lo + ((second - first + 12) % 12)];
+  const firstPc = (root + deg[x]) % 12;
+  const secondPc = (root + deg[y]) % 12;
+  const lo = names.find(n => PC[n.replace(/\d+$/, '')] === firstPc);
+  assert.ok(lo, 'the board should show the first note of the pair');
+  const hi = names.filter(n => PC[n.replace(/\d+$/, '')] === secondPc && noteMidi(n) > noteMidi(lo))
+    .sort((p, q) => noteMidi(p) - noteMidi(q))[0];
+  assert.ok(hi, 'the board should show the second note of the pair above the first');
+  const wrong = names.find(n => noteMidi(n) === noteMidi(lo) + 1);
+  return { lo, hi, wrong };
 }
 
-await test('shell voicings: a full set of random pairs on the keyboard saves a record', async () => {
+await test('shell voicings: a full set of random pairs on the piano saves a record', async () => {
   await openHarmonyGame('SHELL VOICINGS · m7');
-  await waitForBody('Shell voicings · m7 · 1/10');
   for (let i = 0; i < 10; i++) {
     const round = await readShellRound();
     assert.ok(round.chord && round.pair, `a chord and pair should be on screen, got ${JSON.stringify(round)}`);
-    const [lo, hi] = await boardNotes(round);
-    await page.click(`[data-midi="${lo}"]`);
-    await page.click(`[data-midi="${hi}"]`);
-    await waitForBody(`Shell voicings · m7 · ${i + 2}/10`).catch(async () => {
-      if (i !== 9) throw new Error(`round ${i + 1} did not advance`);
-    });
+    const { lo, hi } = await roundNotes(round);
+    await page.click(`[data-note="${lo}"]`);
+    await page.click(`[data-note="${hi}"]`);
+    await page.waitForFunction((prev) => {
+      const h = [...document.querySelectorAll('h2')].map(e => e.textContent.trim());
+      return h.includes('NEW RECORD SET!') || h.includes('LEVEL COMPLETE') || !h.includes(prev);
+    }, { timeout: 5000 }, round.chord);
   }
-  await waitForBody('CONFIRM');
-  await clickButton('CONFIRM', true);
-  await page.waitForFunction(() => !document.body.textContent.includes('CONFIRM'), { timeout: 5000 });
+  await waitForBody('CONTINUE');
+  await clickButton('CONTINUE', true);
+  await page.waitForFunction(() => !document.body.textContent.includes('CONTINUE'), { timeout: 5000 });
   const records = await page.evaluate(() => localStorage.getItem('jazz_bastard_records'));
   assert.ok(records && records.includes('shell-m7'), 'record should be saved for shell-m7');
 });
 
-await test('shell voicings: a wrong pair is flagged and adds 3s, then the right one scores', async () => {
+await test('shell voicings: a wrong first note is refused at once, and the round only advances on the right pair', async () => {
   await openHarmonyGame('SHELL VOICINGS · 7');
-  await waitForBody('Shell voicings · 7 · 1/10');
   const round = await readShellRound();
-  const [lo, hi] = await boardNotes(round);
-  await page.click(`[data-midi="${lo}"]`);
-  await page.click(`[data-midi="${lo + 1}"]`);
-  await waitForBody('Not that one');
-  await page.click(`[data-midi="${lo}"]`);
-  await page.click(`[data-midi="${hi}"]`);
-  await waitForBody('Shell voicings · 7 · 2/10');
+  const { lo, hi, wrong } = await roundNotes(round);
+  await page.click(`[data-note="${wrong}"]`);
+  await new Promise(r => setTimeout(r, 600));
+  const still = await readShellRound();
+  assert.equal(still.chord, round.chord, 'a wrong first note should not advance the round');
+  await page.click(`[data-note="${lo}"]`);
+  await page.click(`[data-note="${hi}"]`);
+  await page.waitForFunction((prev) => [...document.querySelectorAll('h2')].map(e => e.textContent.trim()).every(t => t !== prev), { timeout: 5000 }, round.chord);
 });
 
 await test('no uncaught page errors during the session', async () => {

@@ -382,6 +382,7 @@ export default function PianoGame({ level, onBack, onWin, onRestart, bestRecord,
             return (
               <button 
                 key={key.note} 
+                data-note={key.note}
                 onPointerDown={(e) => { e.preventDefault(); if(!key.ghost) toggleNote(key.note); }} 
                 style={{ 
                   width: `${finalWidth}px`, 

@@ -30,6 +30,7 @@ import {
   generateChordQuiz, 
   generateDeGregShells,
   generateShellBlitz,
+  generateShellDrill,
   generateGuideTones,
   generateMinorGuideTones,
   generateGuideToneBlitz,
@@ -367,7 +368,8 @@ export default function App() {
     } else if (level.type === "PIANO") {
       
       // NEW SHELL VOICINGS
-      if (level.isShellBlitz) finalLevel.chords = generateShellBlitz();
+      if (level.isShellDrill) finalLevel.chords = generateShellDrill(level.shellQuality);
+      else if (level.isShellBlitz) finalLevel.chords = generateShellBlitz();
       else if (level.isDeGregA) finalLevel.chords = generateDeGregShells('A');
       else if (level.isDeGregB) finalLevel.chords = generateDeGregShells('B');
 

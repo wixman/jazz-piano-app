@@ -2,11 +2,9 @@ import React, { useState, useEffect } from 'react';
 import * as Tone from 'tone';
 import { computeStars } from '../utils/helpers';
 import ReviewToggle from './ReviewToggle';
-import PianoBoard from './PianoBoard';
 import { usePianoAudio } from '../hooks/usePianoAudio';
 
 const NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-const SHARP_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const coolBlue = '#38bdf8';
 const ROUNDS = 6;
 const SHELL_ROUNDS = 10;
@@ -70,11 +68,6 @@ const CHORDS = {
   Am7: ['A2', 'C3', 'E3', 'G3'],
 };
 
-const SHELL_QUALITIES = {
-  m7: { symbol: 'm7', third: 3, seventh: 10 },
-  '7': { symbol: '7', third: 4, seventh: 10 },
-  maj7: { symbol: 'maj7', third: 4, seventh: 11 },
-};
 
 const GREEN_BG = '#064e3b';
 const RED_BG = '#450a0a';
@@ -101,49 +94,8 @@ const makeRounds = n => Array.from({ length: n }, () => {
 });
 
 // ---------- Shell voicings (pairs) ----------
-const SHELL_PAIRS = ['3-7', '7-3', '9-5', '5-9'];
-const BLACK_KEYS = [1, 3, 6, 8, 10];
-const displayName = m => NAMES[m % 12] + (Math.floor(m / 12) - 1);
-const audioName = m => SHARP_NAMES[m % 12] + (Math.floor(m / 12) - 1);
-// Pitch classes of a pair for a chord, e.g. Dm7 and "5-9" -> A then E.
-function pairPitchClasses(root, q, pair) {
-  const Q = SHELL_QUALITIES[q];
-  const deg = { '3': Q.third, '5': 7, '7': Q.seventh, '9': 2 };
-  const [x, y] = pair.split('-');
-  return { first: (root + deg[x]) % 12, second: (root + deg[y]) % 12 };
-}
 // Keyboard for one round: starts a few keys below the expected lower note (a random
 // offset each round so the board isn't memorised), and always shows at least 18 keys like
-// the other piano games, widening if the pair needs more.
-function buildBoard(lo, hi, offset) {
-  const start = lo - offset;
-  const end = Math.max(hi + 2, start + 17);
-  const keys = [];
-  // If the board starts or ends on a black key, pad with a grey half-key so the edge looks finished.
-  if (BLACK_KEYS.includes(start % 12)) keys.push({ note: 'ghost-L', midi: null, isBlack: false, ghost: true });
-  for (let m = start; m <= end; m++) keys.push({ note: audioName(m), midi: m, isBlack: BLACK_KEYS.includes(m % 12) });
-  if (BLACK_KEYS.includes(end % 12)) keys.push({ note: 'ghost-R', midi: null, isBlack: false, ghost: true });
-  return keys;
-}
-function makeShellRounds(quality, n) {
-  const qualities = ['m7', '7', 'maj7'];
-  let lastRoot = -1;
-  return Array.from({ length: n }, () => {
-    let root;
-    do { root = Math.floor(Math.random() * 12); } while (root === lastRoot);
-    lastRoot = root;
-    const q = quality === 'mixed' ? qualities[Math.floor(Math.random() * qualities.length)] : quality;
-    const pair = SHELL_PAIRS[Math.floor(Math.random() * SHELL_PAIRS.length)];
-    const { first, second } = pairPitchClasses(root, q, pair);
-    const interval = (second - first + 12) % 12;
-    // Left-hand pairs sit around C3, right-hand pairs around C4.
-    const base = pair.startsWith('3') || pair.startsWith('7') ? 48 : 55;
-    const lo = base + ((first - base % 12 + 12) % 12);
-    const hi = lo + interval;
-    const offset = 2 + Math.floor(Math.random() * 4);
-    return { root, q, pair, first, interval, lo, hi, chordName: NAMES[root] + SHELL_QUALITIES[q].symbol, keys: buildBoard(lo, hi, offset) };
-  });
-}
 
 // Running timer, stopped once the drill is complete.
 function useTimer(running) {
@@ -394,100 +346,8 @@ function SubstitutionDrill({ level, onBack, onWin, onRestart, bestRecord, inRevi
   );
 }
 
-function ShellDrill({ level, onBack, onWin, onRestart, bestRecord, inReview, onToggleReview }) {
-  const { sampler, loadError } = usePianoAudio();
-  const [rounds] = useState(() => makeShellRounds(level.shellQuality || 'mixed', SHELL_ROUNDS));
-  const [r, setR] = useState(0);
-  const [picked, setPicked] = useState([]);
-  const [solved, setSolved] = useState(false);
-  const [wrong, setWrong] = useState(false);
-  const [wrongKey, setWrongKey] = useState(null);
-  const [roundMissed, setRoundMissed] = useState(false);
-  const [perfect, setPerfect] = useState(0);
-  const [mistakes, setMistakes] = useState(0);
-  const [complete, setComplete] = useState(false);
-  const [flash, flashWith] = useFlash();
-  const [time, setTime] = useTimer(!complete);
-
-  const round = rounds[r];
-  const qualityLabel = level.shellQuality === 'mixed' ? 'mixed' : SHELL_QUALITIES[level.shellQuality].symbol;
-  const progress = (r + (solved ? 1 : 0)) / rounds.length;
-
-  const advance = () => {
-    if (r + 1 < rounds.length) {
-      setR(r + 1);
-      setPicked([]);
-      setSolved(false);
-      setWrong(false);
-      setRoundMissed(false);
-    } else {
-      setComplete(true);
-    }
-  };
-
-  const press = midi => {
-    if (solved || complete) return;
-    Tone.start();
-    sampler.triggerAttackRelease(audioName(midi), '8n');
-    const next = [...picked, midi];
-    if (next.length < 2) { setPicked(next); return; }
-    const lo = Math.min(...next);
-    const hi = Math.max(...next);
-    const d = hi - lo;
-    const ok = lo % 12 === round.first && (d === round.interval || d === round.interval + 12);
-    if (ok) {
-      flashWith('correct');
-      setSolved(true);
-      setWrong(false);
-      setPicked([lo, hi]);
-      if (!roundMissed) setPerfect(p => p + 1);
-      sampler.releaseAll();
-      sampler.triggerAttackRelease([audioName(lo), audioName(hi)], '2n', Tone.now());
-      setTimeout(advance, 1000);
-    } else {
-      flashWith('wrong');
-      setWrong(true);
-      setWrongKey(midi);
-      setTimeout(() => setWrongKey(null), 400);
-      setRoundMissed(true);
-      setMistakes(x => x + 1);
-      setTime(t => t + 3);
-      setPicked([]);
-    }
-  };
-
-  if (complete) {
-    return <FinishScreen time={time} bestRecord={bestRecord} label="SHELL"
-      stars={computeStars(time, mistakes, rounds.length * 2, 4)} onConfirm={s => onWin(level.id, time, s)} />;
-  }
-
-  return (
-    <GameFrame flash={flash} shake={flash === 'wrong'} time={time} onBack={onBack} onRestart={onRestart}
-      inReview={inReview} onToggleReview={onToggleReview} progress={progress}
-      hint={`Shell voicings · ${qualityLabel} · ${r + 1}/${rounds.length}`}>
-      <div style={{ color: '#888', fontSize: '13px', margin: '6px 0 4px' }}>Perfect {perfect}/{r + (solved ? 1 : 0)}</div>
-      <h2 style={{ fontSize: '48px', fontWeight: 900, margin: '4px 0 6px' }}>{round.chordName}</h2>
-      <div data-testid="pair" style={{ color: '#fbbf24', fontSize: '40px', fontWeight: 900, lineHeight: 1 }}>{round.pair}</div>
-      <div style={{ color: '#ccc', fontSize: '14px', marginTop: '8px' }}>Play the two notes of this pair on the keyboard.</div>
-
-      {/* Edge-to-edge like the piano games: cancel the frame's 20px padding. */}
-      <div style={{ width: 'calc(100% + 40px)', margin: '16px -20px 0' }}>
-        <PianoBoard keys={round.keys} pressed={picked} successKeys={solved ? picked : []} wrongKey={wrongKey}
-          onKey={press} disabled={solved} />
-      </div>
-
-      <div style={{ minHeight: '40px', marginTop: '14px', fontSize: '16px', fontWeight: 900 }}>
-        {solved && <span style={{ color: '#10b981' }}>{displayName(picked[0])} · {displayName(picked[1])}</span>}
-        {!solved && wrong && <span style={{ color: '#ef4444' }}>Not that one. (+3s)</span>}
-      </div>
-      {loadError && <div style={{ color: '#ef4444', marginTop: '8px', fontSize: '13px' }}>Piano sounds couldn't load. Check your internet connection and reopen the game.</div>}
-    </GameFrame>
-  );
-}
-
-// Harmony games: transposition, substitution, and shell voicing drills.
+// Harmony games: transposition and substitution. Shell voicings use the piano game.
 export default function TheoryGame(props) {
   if (props.level?.gameKind === 'SUBSTITUTION') return <SubstitutionDrill {...props} />;
-  if (props.level?.gameKind === 'SHELL') return <ShellDrill {...props} />;
   return <TranspositionGame {...props} />;
 }
