@@ -94,6 +94,26 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [gameKey, setGameKey] = useState(0);
   const [showRecords, setShowRecords] = useState(false);
+  const [copyStatus, setCopyStatus] = useState(null);
+
+  // Copies the saved records as text, so they can be pasted somewhere (handy on a phone).
+  const copyRecords = async () => {
+    const text = localStorage.getItem('jazz_bastard_records') || '{}';
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyStatus('COPIED ✓');
+    } catch {
+      // Fallback for browsers that block the clipboard API: select text in a temporary box.
+      const box = document.createElement('textarea');
+      box.value = text;
+      document.body.appendChild(box);
+      box.select();
+      const ok = document.execCommand('copy');
+      box.remove();
+      setCopyStatus(ok ? 'COPIED ✓' : 'COPY FAILED');
+    }
+    setTimeout(() => setCopyStatus(null), 2000);
+  };
 
   // GLOBAL MUTE (persists, drives the Tone.js master output)
   const [muted, setMuted] = useState(() => localStorage.getItem('jazz_bastard_muted') === 'true');
@@ -483,6 +503,9 @@ export default function App() {
           </button>
         </div>
         <button onClick={() => { setShowSettings(false); setShowRecords(true); }} style={{ width: '100%', padding: '14px', background: 'none', border: `1px solid ${coolBlue}`, borderRadius: '12px', color: coolBlue, fontWeight: 900, marginBottom: '12px', cursor: 'pointer', fontSize: '12px' }}>📊 VIEW RECORDS</button>
+        <button onClick={copyRecords} style={{ width: '100%', padding: '14px', background: 'none', border: '1px solid #38bdf8', borderRadius: '12px', color: '#38bdf8', fontWeight: 900, marginBottom: '12px', cursor: 'pointer' }}>
+          {copyStatus || 'COPY RECORDS'}
+        </button>
         <button onClick={clearRecords} style={{ width: '100%', padding: '12px', background: 'none', border: '1px solid #ef4444', borderRadius: '12px', color: '#ef4444', fontWeight: 900, marginBottom: '20px', cursor: 'pointer', fontSize: '12px' }}>RESET ALL PROGRESS</button>
         <button onClick={() => setShowSettings(false)} style={{ width: '100%', padding: '18px', backgroundColor: coolBlue, border: 'none', borderRadius: '15px', color: '#000', fontWeight: 900, cursor: 'pointer' }}>CLOSE</button>
       </div>

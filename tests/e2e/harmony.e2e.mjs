@@ -301,6 +301,13 @@ await test('shell voicings: a wrong first note is refused at once, and the round
   await page.waitForFunction((prev) => [...document.querySelectorAll('h2')].map(e => e.textContent.trim()).every(t => t !== prev), { timeout: 5000 }, round.chord);
 });
 
+await test('settings: COPY RECORDS confirms the copy', async () => {
+  await page.goto(BASE_URL, { waitUntil: 'networkidle0' });
+  await page.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => x.textContent.trim() === '⚙️'); b && b.click(); });
+  await clickButton('COPY RECORDS', true);
+  await waitForBody('COPIED');
+});
+
 await test('no uncaught page errors during the session', async () => {
   assert.deepEqual(consoleErrors, [], 'page errors: ' + JSON.stringify(consoleErrors));
 });
