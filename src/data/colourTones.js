@@ -68,3 +68,76 @@ export const COLOUR_TONES = [
     },
   },
 ];
+
+// Altered dominants: the ♭5, ♯5 and ♯11 on a dominant 7.
+export const ALTERED_DOMINANTS = [
+  {
+    q: 'The flat 5 of {G7} in the key of {key} is…', options: ['{Db}', '{D}', '{Eb}', '{E}'], answer: '{Db}',
+    why: 'The flat 5 is a half step below the perfect 5th ({D}), so it sounds as {Db}.',
+    concept: {
+      title: 'Flat 5 on the dominant',
+      blurb: 'Lowering the 5th of a dominant to {Db} removes the stable 5th and adds tension. It is one of the altered tones in a dominant chord, and it sits well with the 9 and ♭9.',
+      when: 'On a V7 that moves to I or to a minor chord when you want an unstable, pulling sound, as in altered dominants.',
+      examples: [
+        { label: '{Dm7} → {G7b5} → {Cmaj7}', chords: ['{Dm7}', '{G7b5}', '{Cmaj7}'], plain: ['{Dm7}', '{G7}', '{Cmaj7}'], plainLabel: 'Plain: {Dm7} → {G7} → {Cmaj7}' },
+        { label: '{G7b5} → {Cmaj7}', chords: ['{G7b5}', '{Cmaj7}'], plain: ['{G7}', '{Cmaj7}'], plainLabel: 'Plain: {G7} → {Cmaj7}' },
+      ],
+    },
+  },
+  {
+    q: 'The sharp 5 of {G7} in the key of {key} is…', options: ['{Eb}', '{E}', '{D}', '{Db}'], answer: '{Eb}',
+    why: 'The sharp 5 is a half step above the perfect 5th ({D}), so it sounds as {Eb}.',
+    concept: {
+      title: 'Sharp 5 (augmented dominant)',
+      blurb: 'Raising the 5th of a dominant to {Eb} gives an augmented sound, which pushes the chord strongly toward its resolution. It is the altered 5th most often used before a major chord.',
+      when: 'On a dominant that resolves to a major I, for a bright, strong pull, and in altered runs.',
+      examples: [
+        { label: '{Dm7} → {G7#5} → {Cmaj7}', chords: ['{Dm7}', '{G7#5}', '{Cmaj7}'], plain: ['{Dm7}', '{G7}', '{Cmaj7}'], plainLabel: 'Plain: {Dm7} → {G7} → {Cmaj7}' },
+        { label: '{G7#5} → {Cmaj7}', chords: ['{G7#5}', '{Cmaj7}'], plain: ['{G7}', '{Cmaj7}'], plainLabel: 'Plain: {G7} → {Cmaj7}' },
+      ],
+    },
+  },
+  {
+    q: 'The sharp 11 of {G7} (the lydian dominant) in the key of {key} is…', options: ['{C}', '{C#}', '{D}', '{Eb}'], answer: '{C#}',
+    why: 'The ♯11 sits a sharp fourth above {G}: {C#}. It is the same note as the ♯11 on a major chord, and it avoids the clash a natural 11 makes.',
+    concept: {
+      title: 'Sharp 11 on the dominant (lydian dominant)',
+      blurb: 'On a dominant, the ♯11 gives the lydian dominant sound: a bright, floating colour that keeps the dominant pull. The natural 11 would clash with the 3rd, so the sharp 11 is used instead.',
+      when: 'On a V7 that resolves to a major chord, for a bright dominant sound, as in a lydian dominant or a major-key V7.',
+      examples: [
+        { label: '{Dm7} → {G7#11} → {Cmaj7}', chords: ['{Dm7}', '{G7#11}', '{Cmaj7}'], plain: ['{Dm7}', '{G7}', '{Cmaj7}'], plainLabel: 'Plain: {Dm7} → {G7} → {Cmaj7}' },
+        { label: '{G7#11} → {Cmaj7}', chords: ['{G7#11}', '{Cmaj7}'], plain: ['{G7}', '{Cmaj7}'], plainLabel: 'Plain: {G7} → {Cmaj7}' },
+      ],
+    },
+  },
+];
+
+// Natural 9s: the 9th as a colour tone on dominants and minor chords.
+export const EXTENSIONS = [
+  {
+    q: 'The 9th of {G7} in the key of {key} is…', options: ['{A}', '{Ab}', '{Bb}', '{B}'], answer: '{A}',
+    why: 'The 9th is a ninth above the root, a whole step above the octave: {G} up to {A}.',
+    concept: {
+      title: 'The natural 9 on the dominant',
+      blurb: 'The 9th of a dominant is a whole step above the root, so {G7} gets {A} as its 9th. It is a soft colour that fits most dominants, and it does not clash with the rest of the chord.',
+      when: 'On dominants and minor chords when you want colour without tension, for example in a ii–V–I played with a 9 on the V.',
+      examples: [
+        { label: '{Dm7} → {G9} → {Cmaj7}', chords: ['{Dm7}', '{G9}', '{Cmaj7}'], plain: ['{Dm7}', '{G7}', '{Cmaj7}'], plainLabel: 'Plain: {Dm7} → {G7} → {Cmaj7}' },
+        { label: '{G9} → {Cmaj7}', chords: ['{G9}', '{Cmaj7}'], plain: ['{G7}', '{Cmaj7}'], plainLabel: 'Plain: {G7} → {Cmaj7}' },
+      ],
+    },
+  },
+  {
+    q: 'The 9th of {Dm7} in the key of {key} is…', options: ['{E}', '{F}', '{G}', '{Eb}'], answer: '{E}',
+    why: 'The 9th of {Dm7} is a whole step above {D}: {E}. The minor chord takes it easily.',
+    concept: {
+      title: 'The natural 9 on minor chords',
+      blurb: 'On a minor 7 chord the 9th is a whole step above the root, so {Dm7} gets {E} as its 9th. It brightens the chord and works well in ii chords.',
+      when: 'On ii and vi chords in ii–V–I and other minor chords, when you want a rich sound without extra tension.',
+      examples: [
+        { label: '{Dm9} → {G7} → {Cmaj7}', chords: ['{Dm9}', '{G7}', '{Cmaj7}'], plain: ['{Dm7}', '{G7}', '{Cmaj7}'], plainLabel: 'Plain: {Dm7} → {G7} → {Cmaj7}' },
+        { label: '{Am9} → {D7} → {Gmaj7}', chords: ['{Am9}', '{D7}', '{Gmaj7}'], plain: ['{Am7}', '{D7}', '{Gmaj7}'], plainLabel: 'Plain: {Am7} → {D7} → {Gmaj7}' },
+      ],
+    },
+  },
+];

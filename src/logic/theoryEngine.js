@@ -350,9 +350,8 @@ const SHELL_DRILL_QUALITIES = {
   '7': { symbol: '7', third: 4, seventh: 10 },
   maj7: { symbol: 'maj7', third: 4, seventh: 11 },
 };
-export const generateShellDrill = (quality = 'mixed', n = 6) => {
+export const generateShellDrill = (quality = 'mixed', n = 6, pairs = ['3-7', '7-3', '9-5', '5-9']) => {
   const keys = Object.keys(SHELL_DRILL_QUALITIES);
-  const pairs = ['3-7', '7-3', '9-5', '5-9'];
   let lastRoot = null;
   return Array.from({ length: n }, () => {
     let root;

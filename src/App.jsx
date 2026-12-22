@@ -438,7 +438,7 @@ export default function App() {
     } else if (level.type === "PIANO") {
       
       // NEW SHELL VOICINGS
-      if (level.isShellDrill) finalLevel.chords = generateShellDrill(level.shellQuality);
+      if (level.isShellDrill) finalLevel.chords = generateShellDrill(level.shellQuality, 6, level.shellPairs);
       else if (level.isShellBlitz) finalLevel.chords = generateShellBlitz();
       else if (level.isDeGregA) finalLevel.chords = generateDeGregShells('A');
       else if (level.isDeGregB) finalLevel.chords = generateDeGregShells('B');

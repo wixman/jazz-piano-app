@@ -8,10 +8,15 @@ export const roadmap = [
       { id: 'game-transpose', type: 'THEORY_GAME', gameKind: 'TRANSPOSE', label: 'TRANSPOSE THE PROGRESSION', color: COLORS.GOLD.bg, shadowColor: COLORS.GOLD.shadow },
       { id: 'game-substitution', type: 'THEORY_GAME', gameKind: 'SUBSTITUTION', label: 'SUBSTITUTION DRILL', color: COLORS.PURPLE.bg, shadowColor: COLORS.PURPLE.shadow },
       { id: 'game-colour', type: 'THEORY_GAME', gameKind: 'COLOUR', label: 'ALTERED & COLOUR TONES', color: COLORS.CORAL.bg, shadowColor: COLORS.CORAL.shadow },
+      { id: 'game-altered', type: 'THEORY_GAME', gameKind: 'ALTERED', label: 'ALTERED DOMINANTS', color: COLORS.PURPLE.bg, shadowColor: COLORS.PURPLE.shadow },
+      { id: 'game-extensions', type: 'THEORY_GAME', gameKind: 'EXTENSIONS', label: '9s ON DOMINANTS AND MINORS', color: COLORS.GOLD.bg, shadowColor: COLORS.GOLD.shadow },
       { id: 'shell-m7', type: 'PIANO', isShellDrill: true, shellQuality: 'm7', label: 'SHELL VOICINGS · m7', color: COLORS.MINT.bg, shadowColor: COLORS.MINT.shadow },
       { id: 'shell-7', type: 'PIANO', isShellDrill: true, shellQuality: '7', label: 'SHELL VOICINGS · 7', color: COLORS.GOLD.bg, shadowColor: COLORS.GOLD.shadow },
       { id: 'shell-maj7', type: 'PIANO', isShellDrill: true, shellQuality: 'maj7', label: 'SHELL VOICINGS · maj7', color: COLORS.COOL_BLUE.bg, shadowColor: COLORS.COOL_BLUE.shadow },
-      { id: 'shell-mixed', type: 'PIANO', isShellDrill: true, shellQuality: 'mixed', label: 'SHELL VOICINGS · MIXED', color: COLORS.PURPLE.bg, shadowColor: COLORS.PURPLE.shadow }
+      { id: 'shell-mixed', type: 'PIANO', isShellDrill: true, shellQuality: 'mixed', label: 'SHELL VOICINGS · MIXED', color: COLORS.PURPLE.bg, shadowColor: COLORS.PURPLE.shadow },
+      { id: 'shell-95-m7', type: 'PIANO', isShellDrill: true, shellQuality: 'm7', shellPairs: ['9-5', '5-9'], label: 'SHELL 9-5 · m7', color: COLORS.MINT.bg, shadowColor: COLORS.MINT.shadow },
+      { id: 'shell-95-7', type: 'PIANO', isShellDrill: true, shellQuality: '7', shellPairs: ['9-5', '5-9'], label: 'SHELL 9-5 · 7', color: COLORS.GOLD.bg, shadowColor: COLORS.GOLD.shadow },
+      { id: 'shell-95-maj7', type: 'PIANO', isShellDrill: true, shellQuality: 'maj7', shellPairs: ['9-5', '5-9'], label: 'SHELL 9-5 · maj7', color: COLORS.COOL_BLUE.bg, shadowColor: COLORS.COOL_BLUE.shadow }
     ]
   },
   {

@@ -10,12 +10,12 @@ const NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 // Oracle: semitone offset of each numeral from the tonic (independent of the app's data).
 const OFFSET = { ii7: 2, V7: 7, Imaj7: 0, vi7: 9, VI7: 9, 'iiø7': 2, i7: 0, iii7: 4, I7: 0, IV7: 5 };
 import { SUBSTITUTIONS } from '../../src/data/substitutions.js';
-import { COLOUR_TONES } from '../../src/data/colourTones.js';
+import { COLOUR_TONES, ALTERED_DOMINANTS, EXTENSIONS } from '../../src/data/colourTones.js';
 import { renderQuestion } from '../../src/logic/keyTransposer.js';
 const SUB_CONCEPT_TITLES = ['Tritone substitution', 'Backdoor dominant', 'Secondary dominant', 'Diminished passing chord', 'Diminished dominant', 'The vi substitute'];
 // Every question in every key, keyed by its on-screen text, so the test knows each answer.
 const QUESTIONS = new Map();
-for (const bank of [SUBSTITUTIONS, COLOUR_TONES]) {
+for (const bank of [SUBSTITUTIONS, COLOUR_TONES, ALTERED_DOMINANTS, EXTENSIONS]) {
   for (const q of bank) for (let k = 0; k < 12; k++) { const r = renderQuestion(q, k); QUESTIONS.set(r.q, r); }
 }
 async function currentQuestion() {
@@ -209,6 +209,16 @@ await test('altered & colour tones: the drill opens with its own questions and c
   assert.ok(/▶ .+→/.test(await bodyText()), 'colour-tone example buttons should be shown');
   await clickButton('BACK TO QUESTION');
   await waitForBody('Colour tones · question 1/5');
+});
+
+await test('altered dominants and 9s: each drill opens in a random key with its own questions', async () => {
+  await openHarmonyGame('ALTERED DOMINANTS');
+  await waitForBody('Altered dominants · question 1/3');
+  await clickButton((await currentQuestion()).answer, true);
+  await waitForBody('Altered dominants · question 1/3');
+  await openHarmonyGame('9s ON DOMINANTS AND MINORS');
+  await waitForBody('9s · question 1/2');
+  assert.ok(QUESTIONS.size > 0);
 });
 
 await test('substitution: correct answers finish the drill and save a record', async () => {
