@@ -9,30 +9,28 @@ const CHROME = chromePath();
 const NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 // Oracle: semitone offset of each numeral from the tonic (independent of the app's data).
 const OFFSET = { ii7: 2, V7: 7, Imaj7: 0, vi7: 9, VI7: 9, 'iiø7': 2, i7: 0, iii7: 4, I7: 0, IV7: 5 };
-// Substitution questions are shuffled each run, so look up the answer from the question text.
-const SUB_ANSWER = {
-  'A tritone substitution for G7': 'Db7',
-  'Which chord works as a backdoor dominant': 'Bb7',
-  'In C, which chord is the V7 of Dm7': 'A7',
-  'Which diminished chord passes chromatically': 'C#dim7',
-  'Which chord can substitute for the tonic': 'Am7',
-  'Which dim7 chord can replace G7': 'Bdim7',
-};
+import { SUBSTITUTIONS } from '../../src/data/substitutions.js';
+import { COLOUR_TONES } from '../../src/data/colourTones.js';
+import { renderQuestion } from '../../src/logic/keyTransposer.js';
 const SUB_CONCEPT_TITLES = ['Tritone substitution', 'Backdoor dominant', 'Secondary dominant', 'Diminished passing chord', 'Diminished dominant', 'The vi substitute'];
-const SUB_OPTIONS = ['Db7', 'Ab7', 'D7', 'Bb7', 'Eb7', 'F#7', 'A7', 'E7', 'B7', 'C#dim7', 'Bdim7', 'Edim7', 'Gdim7', 'Am7', 'Fmaj7', 'Gm7', 'Bm7♭5'];
-async function currentSubAnswer() {
-  const text = await bodyText();
-  const key = Object.keys(SUB_ANSWER).find(k => text.includes(k));
-  assert.ok(key, 'a substitution question should be on screen');
-  return SUB_ANSWER[key];
+// Every question in every key, keyed by its on-screen text, so the test knows each answer.
+const QUESTIONS = new Map();
+for (const bank of [SUBSTITUTIONS, COLOUR_TONES]) {
+  for (const q of bank) for (let k = 0; k < 12; k++) { const r = renderQuestion(q, k); QUESTIONS.set(r.q, r); }
 }
-async function clickWrongSubOption(answer) {
+async function currentQuestion() {
+  const text = await bodyText();
+  const stem = [...QUESTIONS.keys()].filter(s => text.includes(s)).sort((a, b) => b.length - a.length)[0];
+  assert.ok(stem, 'a substitution or colour question should be on screen');
+  return QUESTIONS.get(stem);
+}
+async function clickWrongSubOption(question) {
   const found = await page.evaluate((opts, ans) => {
     const b = [...document.querySelectorAll('button')].find(el => opts.includes(el.textContent.trim()) && el.textContent.trim() !== ans);
     if (!b) return null;
     b.click();
     return b.textContent.trim();
-  }, SUB_OPTIONS, answer);
+  }, question.options, question.answer);
   assert.ok(found, 'a wrong option should be clickable');
 }
 
@@ -217,7 +215,7 @@ await test('substitution: correct answers finish the drill and save a record', a
   await openHarmonyGame('SUBSTITUTION DRILL');
   for (let i = 0; i < 6; i++) {
     await waitForBody(`question ${i + 1}/6`);
-    await clickButton(await currentSubAnswer(), true);
+    await clickButton((await currentQuestion()).answer, true);
     await waitForBody('Correct!');
     await clickButton(i === 5 ? 'SEE RESULT' : 'NEXT', true);
   }
@@ -231,7 +229,7 @@ await test('substitution: correct answers finish the drill and save a record', a
 await test('substitution: a wrong answer shows the explanation and adds 3s', async () => {
   await openHarmonyGame('SUBSTITUTION DRILL');
   await waitForBody('question 1/6');
-  await clickWrongSubOption(await currentSubAnswer());
+  await clickWrongSubOption(await currentQuestion());
   await waitForBody('Not this time. (+3s)');
 });
 

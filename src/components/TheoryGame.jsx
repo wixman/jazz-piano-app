@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { SUBSTITUTIONS } from '../data/substitutions';
 import { COLOUR_TONES } from '../data/colourTones';
+import { renderQuestion, randomKey } from '../logic/keyTransposer';
 import { voiceLead, describeStep, noteName } from '../logic/voiceLeading';
 import * as Tone from 'tone';
 import { computeStars } from '../utils/helpers';
@@ -256,7 +257,10 @@ function ConceptPanel({ concept, onPlay, isLoaded, loadError, playStatus, onBack
 // The drill is shared: substitutions by default, or another question bank (e.g. colour tones).
 function SubstitutionDrill({ level, onBack, onWin, onRestart, bestRecord, inReview, onToggleReview, questionBank = SUBSTITUTIONS, drillName = 'Substitution drill', drillLabel = 'SUBSTITUTION' }) {
   const { sampler, isLoaded, loadError } = usePianoAudio();
-  const [questions] = useState(() => shuffle(questionBank).map(q => ({ ...q, options: shuffle(q.options) })));
+  // Each question is drawn in a random key, so the same drill never repeats the same chords.
+  const [questions] = useState(() => shuffle(questionBank)
+    .map(q => renderQuestion(q, randomKey()))
+    .map(q => ({ ...q, options: shuffle(q.options) })));
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState(null);
   const [score, setScore] = useState(0);
