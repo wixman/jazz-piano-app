@@ -9,6 +9,7 @@ export const roadmap = [
       { id: 'game-substitution', type: 'THEORY_GAME', gameKind: 'SUBSTITUTION', label: 'SUBSTITUTION DRILL', color: COLORS.PURPLE.bg, shadowColor: COLORS.PURPLE.shadow },
       { id: 'game-colour', type: 'THEORY_GAME', gameKind: 'COLOUR', label: 'ALTERED & COLOUR TONES', color: COLORS.CORAL.bg, shadowColor: COLORS.CORAL.shadow },
       { id: 'game-altered', type: 'THEORY_GAME', gameKind: 'ALTERED', label: 'ALTERED DOMINANTS', color: COLORS.PURPLE.bg, shadowColor: COLORS.PURPLE.shadow },
+      { id: 'game-alt', type: 'THEORY_GAME', gameKind: 'ALT', label: '7ALT · ALTERED DOMINANT', color: COLORS.CORAL.bg, shadowColor: COLORS.CORAL.shadow },
       { id: 'game-extensions', type: 'THEORY_GAME', gameKind: 'EXTENSIONS', label: '9s ON DOMINANTS AND MINORS', color: COLORS.GOLD.bg, shadowColor: COLORS.GOLD.shadow },
       { id: 'shell-m7', type: 'PIANO', isShellDrill: true, shellQuality: 'm7', label: 'SHELL VOICINGS · m7', color: COLORS.MINT.bg, shadowColor: COLORS.MINT.shadow },
       { id: 'shell-7', type: 'PIANO', isShellDrill: true, shellQuality: '7', label: 'SHELL VOICINGS · 7', color: COLORS.GOLD.bg, shadowColor: COLORS.GOLD.shadow },

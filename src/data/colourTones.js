@@ -141,3 +141,49 @@ export const EXTENSIONS = [
     },
   },
 ];
+
+// 7alt: the altered dominant as it is written on lead sheets. Voiced as 7♭9♯9 (see voiceLeading).
+export const ALT_CHORD = [
+  {
+    q: 'In the key of {key}, which note is the ♭9 of {G7alt}?', options: ['{A}', '{Ab}', '{Bb}', '{D}'], answer: '{Ab}',
+    why: 'The 9th of {G7} is {A}. Lowering it a half step gives the ♭9, {Ab}.',
+    concept: {
+      title: '7alt (the altered dominant)',
+      blurb: 'On a lead sheet, 7alt tells you to alter the dominant. The usual choice is ♭9 and ♯9 on top of the dominant 7, which is voiced here as 1 3 ♭7 ♭9 ♯9. The 5th is left out, so the chord stays clear and the altered tones stand out.',
+      when: 'On a dominant that resolves to a tonic, and especially on the V of a ii–V–I, whenever the chart says 7alt.',
+      examples: [
+        { label: '{Dm7} → {G7alt} → {Cmaj7}', chords: ['{Dm7}', '{G7alt}', '{Cmaj7}'], plain: ['{Dm7}', '{G7}', '{Cmaj7}'], plainLabel: 'Plain: {Dm7} → {G7} → {Cmaj7}' },
+        { label: '{Dm7b5} → {G7alt} → {Cm7}', chords: ['{Dm7b5}', '{G7alt}', '{Cm7}'], plain: ['{Dm7b5}', '{G7}', '{Cm7}'], plainLabel: 'Plain: {Dm7♭5} → {G7} → {Cm7}' },
+        { label: '{G7alt} → {Cmaj7}', chords: ['{G7alt}', '{Cmaj7}'], plain: ['{G7}', '{Cmaj7}'], plainLabel: 'Plain: {G7} → {Cmaj7}' },
+      ],
+    },
+  },
+  {
+    q: 'In the key of {key}, which note is the ♯9 of {G7alt}?', options: ['{A}', '{Ab}', '{Bb}', '{D}'], answer: '{Bb}',
+    why: 'The ♯9 is the 9th raised a half step: {A} up to {Bb}.',
+    concept: {
+      title: '7alt (the altered dominant)',
+      blurb: 'On a lead sheet, 7alt tells you to alter the dominant. The usual choice is ♭9 and ♯9 on top of the dominant 7, which is voiced here as 1 3 ♭7 ♭9 ♯9. The 5th is left out, so the chord stays clear and the altered tones stand out.',
+      when: 'On a dominant that resolves to a tonic, and especially on the V of a ii–V–I, whenever the chart says 7alt.',
+      examples: [
+        { label: '{Dm7} → {G7alt} → {Cmaj7}', chords: ['{Dm7}', '{G7alt}', '{Cmaj7}'], plain: ['{Dm7}', '{G7}', '{Cmaj7}'], plainLabel: 'Plain: {Dm7} → {G7} → {Cmaj7}' },
+        { label: '{Dm7b5} → {G7alt} → {Cm7}', chords: ['{Dm7b5}', '{G7alt}', '{Cm7}'], plain: ['{Dm7b5}', '{G7}', '{Cm7}'], plainLabel: 'Plain: {Dm7♭5} → {G7} → {Cm7}' },
+        { label: '{G7alt} → {Cmaj7}', chords: ['{G7alt}', '{Cmaj7}'], plain: ['{G7}', '{Cmaj7}'], plainLabel: 'Plain: {G7} → {Cmaj7}' },
+      ],
+    },
+  },
+  {
+    q: 'In the key of {key}, which of these is NOT a tone of {G7alt}?', options: ['{Ab}', '{Bb}', '{C}', '{B}'], answer: '{C}',
+    why: 'The 7alt uses the 3rd ({B}), the ♭7 ({F}), the ♭9 ({Ab}) and the ♯9 ({Bb}). {C} is a 4th above {G}, which is not an altered tone, so it does not belong here.',
+    concept: {
+      title: '7alt (the altered dominant)',
+      blurb: 'On a lead sheet, 7alt tells you to alter the dominant. The usual choice is ♭9 and ♯9 on top of the dominant 7, which is voiced here as 1 3 ♭7 ♭9 ♯9. The 5th is left out, so the chord stays clear and the altered tones stand out.',
+      when: 'On a dominant that resolves to a tonic, and especially on the V of a ii–V–I, whenever the chart says 7alt.',
+      examples: [
+        { label: '{Dm7} → {G7alt} → {Cmaj7}', chords: ['{Dm7}', '{G7alt}', '{Cmaj7}'], plain: ['{Dm7}', '{G7}', '{Cmaj7}'], plainLabel: 'Plain: {Dm7} → {G7} → {Cmaj7}' },
+        { label: '{Dm7b5} → {G7alt} → {Cm7}', chords: ['{Dm7b5}', '{G7alt}', '{Cm7}'], plain: ['{Dm7b5}', '{G7}', '{Cm7}'], plainLabel: 'Plain: {Dm7♭5} → {G7} → {Cm7}' },
+        { label: '{G7alt} → {Cmaj7}', chords: ['{G7alt}', '{Cmaj7}'], plain: ['{G7}', '{Cmaj7}'], plainLabel: 'Plain: {G7} → {Cmaj7}' },
+      ],
+    },
+  },
+];

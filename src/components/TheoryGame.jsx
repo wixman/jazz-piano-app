@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { SUBSTITUTIONS } from '../data/substitutions';
-import { COLOUR_TONES, ALTERED_DOMINANTS, EXTENSIONS } from '../data/colourTones';
+import { COLOUR_TONES, ALTERED_DOMINANTS, EXTENSIONS, ALT_CHORD } from '../data/colourTones';
 import { renderQuestion, randomKey } from '../logic/keyTransposer';
 import { voiceLead, describeStep, noteName } from '../logic/voiceLeading';
 import * as Tone from 'tone';
@@ -343,6 +343,7 @@ export default function TheoryGame(props) {
   if (props.level?.gameKind === 'SUBSTITUTION') return <SubstitutionDrill {...props} />;
   if (props.level?.gameKind === 'COLOUR') return <SubstitutionDrill {...props} questionBank={COLOUR_TONES} drillName="Colour tones" drillLabel="COLOUR" />;
   if (props.level?.gameKind === 'ALTERED') return <SubstitutionDrill {...props} questionBank={ALTERED_DOMINANTS} drillName="Altered dominants" drillLabel="ALTERED" />;
+  if (props.level?.gameKind === 'ALT') return <SubstitutionDrill {...props} questionBank={ALT_CHORD} drillName="7alt" drillLabel="7ALT" />;
   if (props.level?.gameKind === 'EXTENSIONS') return <SubstitutionDrill {...props} questionBank={EXTENSIONS} drillName="9s" drillLabel="NINTHS" />;
   return <TranspositionGame {...props} />;
 }
